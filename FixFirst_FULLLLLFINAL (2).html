@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FixFirst – Evidence-Based Smart Public Infrastructure Maintenance System</title>
+<style>
+:root{
+  --navy:#0a1f3c;--navy2:#102a4c;--navy3:#18365f;--teal:#14b8a6;--teal-d:#0d9488;--teal-l:#ccfbf1;
+  --bg:#eef3f8;--card:#fff;--ink:#0f2038;--muted:#5b6b82;--line:#dbe4ee;
+  --crit:#e5484d;--high:#f59e0b;--med:#3b82f6;--low:#14b8a6;--ok:#16a34a;
+  --r:14px;--sh:0 2px 10px rgba(10,31,60,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:flex;min-height:100vh}
+/* Sidebar */
+.side{width:250px;background:linear-gradient(180deg,var(--navy),var(--navy2));color:#cfe0f2;position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;z-index:40;transition:transform .25s}
+.brand{padding:22px 20px 16px;display:flex;gap:11px;align-items:center;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--teal),#0ea5e9);display:grid;place-items:center;font-size:21px;box-shadow:0 4px 14px rgba(20,184,166,.4)}
+.brand b{color:#fff;font-size:19px;letter-spacing:.2px;display:block;line-height:1.1}
+.brand small{font-size:10.5px;color:#8fb0cf;letter-spacing:.4px}
+.nav{padding:14px 12px;flex:1;overflow:auto}
+.nav button{width:100%;display:flex;align-items:center;gap:12px;background:none;border:0;color:#b9cfe6;padding:11px 13px;border-radius:10px;cursor:pointer;text-align:left;margin-bottom:3px;font-weight:500;transition:.15s}
+.nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav button.active{background:linear-gradient(90deg,rgba(20,184,166,.28),rgba(20,184,166,.08));color:#fff;box-shadow:inset 3px 0 0 var(--teal)}
+.nav .ic{width:22px;text-align:center;font-size:16px}
+.nav .pill{margin-left:auto;background:var(--crit);color:#fff;border-radius:99px;font-size:11px;padding:1px 8px;font-weight:700}
+.nav .pill.t{background:var(--teal-d)}
+.side-foot{padding:14px 18px;font-size:11.5px;color:#7f9bb9;border-top:1px solid rgba(255,255,255,.08)}
+.main{margin-left:250px;flex:1;min-width:0}
+.top{position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:12px 26px;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.top h1{font-size:18px;font-weight:650;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hamb{display:none;background:none;border:0;color:#fff;font-size:24px;cursor:pointer}
+.tsearch{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;padding:8px 13px;border-radius:9px;width:230px;outline:none}
+.tsearch::placeholder{color:#9db6d0}
+.datechip{font-size:12.5px;color:#a8c3de;white-space:nowrap}
+.bell{position:relative;background:rgba(255,255,255,.1);border:0;color:#fff;width:38px;height:38px;border-radius:10px;cursor:pointer;font-size:17px}
+.bell i{position:absolute;top:-4px;right:-4px;background:var(--crit);font-style:normal;font-size:10.5px;border-radius:99px;padding:0 5px;font-weight:700}
+.notif{position:absolute;right:26px;top:60px;width:340px;max-height:420px;overflow:auto;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.28);display:none;z-index:50}
+.notif.open{display:block}
+.notif h4{padding:13px 16px;border-bottom:1px solid var(--line);font-size:13.5px}
+.notif div.n{padding:10px 16px;border-bottom:1px solid #eef2f7;font-size:13px}
+.notif div.n:hover{background:#f6f9fc;cursor:pointer}
+.content{padding:26px;max-width:1500px;margin:auto}
+.view{display:none;animation:fade .25s}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ph{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.ph h2{font-size:23px;color:var(--navy)}
+.ph p{color:var(--muted);font-size:13.5px;max-width:720px}
+.ph .sp{flex:1}
+/* cards */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:20px;border:1px solid #e6edf4}
+.card h3{font-size:15.5px;color:var(--navy);margin-bottom:3px}
+.card .sub{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
+.g21{grid-template-columns:2fr 1fr}.g12{grid-template-columns:1fr 2fr}.g32{grid-template-columns:3fr 2fr}
+.mt{margin-top:18px}
+.kpi{position:relative;overflow:hidden;padding:18px}
+.kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.kpi .v{font-size:28px;font-weight:750;color:var(--navy);margin:4px 0 2px}
+.kpi .d{font-size:12px;color:var(--muted)}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--teal)}
+.kpi.red:before{background:var(--crit)}.kpi.amb:before{background:var(--high)}.kpi.blu:before{background:var(--med)}
+.alert{background:linear-gradient(90deg,#fff1f1,#fff);border:1px solid #f9c6c8;border-left:5px solid var(--crit);border-radius:12px;padding:13px 18px;margin-bottom:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.alert b{color:#a61b20}
+/* buttons */
+.btn{background:var(--teal);color:#042f2b;border:0;padding:9px 16px;border-radius:9px;font-weight:650;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:7px;font-size:13.5px}
+.btn:hover{background:var(--teal-d);color:#fff;transform:translateY(-1px)}
+.btn.navy{background:var(--navy);color:#fff}.btn.navy:hover{background:var(--navy3)}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--navy)}.btn.ghost:hover{background:#f1f6fb;color:var(--navy)}
+.btn.danger{background:#fff;border:1px solid #f4b8ba;color:var(--crit)}.btn.danger:hover{background:var(--crit);color:#fff}
+.btn.sm{padding:5px 10px;font-size:12.5px;border-radius:7px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+/* forms */
+.fg{display:grid;gap:14px;grid-template-columns:repeat(2,1fr)}
+.fg .full{grid-column:1/-1}
+label.f{display:block;font-size:12.5px;font-weight:600;color:var(--navy);margin-bottom:5px}
+.in,select.in,textarea.in{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fbfdff;outline:none;transition:.15s}
+.in:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(20,184,166,.18);background:#fff}
+textarea.in{min-height:84px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);border-radius:99px;cursor:pointer;font-size:12.5px;background:#fff;user-select:none}
+.chip input{accent-color:var(--teal)}
+.chip:has(input:checked){background:var(--teal-l);border-color:var(--teal)}
+.sev{display:flex;gap:8px}
+.sev label{flex:1;text-align:center;padding:8px 0;border:1px solid var(--line);border-radius:9px;cursor:pointer;font-weight:650;background:#fff}
+.sev input{display:none}
+.sev label:has(input:checked){background:var(--navy);color:#fff;border-color:var(--navy)}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+input[type=range]{width:100%;accent-color:var(--teal)}
+/* tables */
+.tw{overflow-x:auto;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:#f3f7fb;text-align:left;padding:10px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #edf1f6;vertical-align:middle}
+tr:hover td{background:#fafcfe}
+.nm b{display:block;color:var(--navy)}.nm small{color:var(--muted);font-size:12px}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.b-Critical{background:#fde8e9;color:#b3262b}.b-High{background:#fef0d4;color:#a8620a}.b-Medium{background:#dcebff;color:#1d56b8}.b-Low{background:#d5f7f2;color:#0b766b}
+.b-n{background:#eaeff5;color:#4a5b73}.b-s{background:#e0e7ff;color:#3a43a8}.b-p{background:#fff2c9;color:#8a5a00}.b-d{background:#d9f5e1;color:#18773a}
+.bar{height:8px;background:#e8eef5;border-radius:99px;overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;border-radius:99px}
+.score{font-weight:750;font-size:15px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.toolbar .in{width:auto;min-width:130px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+/* charts */
+.hb{display:grid;grid-template-columns:88px 1fr 52px;gap:10px;align-items:center;margin:9px 0;font-size:13px}
+.hb-t{height:12px;background:#e8eef5;border-radius:99px;overflow:hidden}.hb-f{height:100%;border-radius:99px;transition:width .5s}
+.hb-v{text-align:right;font-weight:650;color:var(--navy)}
+.donut{width:150px;height:150px;flex:none}.dn{font-size:24px;font-weight:800;fill:var(--navy)}.dl{font-size:8.5px;fill:var(--muted)}
+.legend{display:grid;gap:7px;font-size:13px}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px}
+.vb{width:100%;height:auto}.vbv{font-size:11px;font-weight:700;fill:var(--navy)}.vbl{font-size:10.5px;fill:var(--muted)}
+.flex{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.feed div{padding:9px 0;border-bottom:1px solid #edf1f6;font-size:13px;display:flex;gap:10px}
+.feed small{color:var(--muted);display:block;font-size:11.5px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--teal);margin-top:6px;flex:none}
+/* assessment */
+.gauge{position:relative;width:170px;height:170px;margin:auto}
+.gauge svg{transform:rotate(-90deg)}
+.gauge .gv{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.gauge .gv b{font-size:38px;color:var(--navy);line-height:1}.gauge .gv span{font-size:12px;color:var(--muted)}
+.comp{display:grid;grid-template-columns:170px 1fr 90px;gap:12px;align-items:center;margin:11px 0;font-size:13px}
+.comp small{color:var(--muted)}
+.callout{background:var(--teal-l);border-left:4px solid var(--teal);padding:12px 15px;border-radius:9px;font-size:13.5px;color:#064e47}
+.callout.warn{background:#fff6e0;border-color:var(--high);color:#6b4500}
+.callout.red{background:#fde8e9;border-color:var(--crit);color:#8f1f23}
+.steps{counter-reset:s;display:grid;gap:8px}
+.task{padding:12px;border:1px solid var(--line);border-radius:11px;cursor:pointer;display:flex;gap:10px;align-items:center;transition:.15s;background:#fff}
+.task:hover,.task.sel{border-color:var(--teal);background:#f2fcfa}
+.task .nm{flex:1;min-width:0}
+.checks{display:grid;gap:8px}
+.checks label{display:flex;gap:9px;align-items:center;padding:8px 11px;border:1px solid var(--line);border-radius:9px;cursor:pointer;font-size:13.5px}
+.checks input{accent-color:var(--teal);width:16px;height:16px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs img{width:62px;height:62px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.wi-row{display:grid;grid-template-columns:130px 1fr 44px;gap:10px;align-items:center;margin:9px 0;font-size:13px}
+.delta{font-weight:700;font-size:12.5px}.up{color:var(--crit)}.dn2{color:var(--ok)}.eq{color:var(--muted)}
+.tag{font-size:11px;background:#edf2f8;border-radius:6px;padding:2px 7px;color:#44566f}
+.prog{height:12px;background:#e3eaf2;border-radius:99px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#0ea5e9)}
+/* modal & toast */
+.modal{position:fixed;inset:0;background:rgba(6,18,36,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:80}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:16px;width:100%;max-width:640px;max-height:92vh;overflow:auto;padding:24px;animation:fade .2s}
+.mbox h3{font-size:18px;color:var(--navy);margin-bottom:14px}
+.mact{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--navy);color:#fff;padding:12px 20px;border-radius:11px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.3s;z-index:100;max-width:90vw;border-left:4px solid var(--teal)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:35}
+@media(max-width:1180px){.g4{grid-template-columns:repeat(2,1fr)}.g6{grid-template-columns:repeat(3,1fr)}.g21,.g12,.g32{grid-template-columns:1fr}}
+@media(max-width:900px){
+  .side{transform:translateX(-100%)}.side.open{transform:none}.overlay.open{display:block}
+  .main{margin-left:0}.hamb{display:block}.tsearch,.datechip{display:none}
+  .content{padding:16px}.g2,.g3{grid-template-columns:1fr}.g6{grid-template-columns:repeat(2,1fr)}.fg{grid-template-columns:1fr}
+  .comp{grid-template-columns:1fr}.notif{right:10px;width:calc(100% - 20px)}.top{padding:11px 16px}
+}
+@media(max-width:520px){.g4{grid-template-columns:1fr}}
+@media print{.side,.top,.btn,.toolbar,.overlay,#toast{display:none!important}.main{margin:0}.view{display:none!important}.view.active{display:block!important}.card{box-shadow:none;break-inside:avoid}body{background:#fff}}
+.map{width:100%;height:auto;background:#f7fafd;border:1px solid var(--line);border-radius:12px}
+.mw{cursor:pointer}.mw:hover polygon{filter:brightness(.97)}.mk{cursor:pointer}.mk:hover{opacity:.85}
+.mwl{font-size:13px;font-weight:700;fill:var(--navy);pointer-events:none}.mws{font-size:10.5px;fill:var(--muted);pointer-events:none}
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);margin-top:10px;align-items:center}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.lg .ringk{background:none;border:2px dashed #7c3aed;width:15px;height:15px;vertical-align:-3px}
+.mrow{cursor:pointer}
+/* Login */
+.login{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(1200px 600px at 15% 10%,rgba(20,184,166,.22),transparent 60%),linear-gradient(160deg,#071729,var(--navy) 55%,#12335d);overflow:auto}
+.login.hide{display:none}
+.lbox{width:100%;max-width:440px;background:#fff;border-radius:18px;padding:30px 28px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.lbox .brand{border:0;padding:0 0 16px;justify-content:center}
+.lbox .brand b{color:var(--navy);font-size:24px}.lbox .brand small{color:var(--muted)}
+.lbox h2{font-size:19px;color:var(--navy);text-align:center}
+.lsub{text-align:center;color:var(--muted);font-size:13px;margin:4px 0 16px}
+.lsub a{color:var(--teal-d);font-weight:650}
+.pw{position:relative}.pw .in{padding-right:64px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--teal-d);font-weight:650;cursor:pointer;padding:6px 8px;font-size:12.5px}
+.lerr{display:none;background:#fde8e9;color:#8f1f23;border-left:4px solid var(--crit);padding:9px 12px;border-radius:8px;font-size:13px;margin-bottom:12px}
+.lerr.show{display:block}.lerr.ok{background:#dcf7ef;color:#075e54;border-color:var(--teal)}
+.demo{margin-top:16px;border:1px dashed #b8cfe2;border-radius:11px;padding:11px 13px;background:#f6fafd;font-size:12.5px;color:#34475f}
+.demo b{color:var(--navy)}.demo .btn{margin:6px 6px 0 0}
+.user{font-size:12.5px;color:#cfe0f2;text-align:right;line-height:1.2;white-space:nowrap}.user b{display:block;color:#fff;font-size:13px}
+/* photos, mini map, misc */
+.pths{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pth{width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;background:#eef3f8}
+.pvx{position:relative;display:inline-block}
+.pvx button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:var(--crit);color:#fff;cursor:pointer;font-size:13px;line-height:20px;padding:0}
+#photoBig{max-width:100%;max-height:76vh;border-radius:10px;display:block;margin:auto}
+.mini{width:100%;height:auto;max-height:340px;background:#f7fafd;border:1px solid var(--line);border-radius:12px;display:block}
+.mini .mk{cursor:pointer}
+.minfo{margin-top:10px;border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#fbfdff;font-size:13px;min-height:70px}
+.minfo table td{padding:4px 6px;border:0}
+.asg{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mbox.wide{max-width:760px}
+.grid>*,.g12>*,.g21>*,.g32>*{min-width:0}
+.task .nm small,.arow .nm small{overflow-wrap:anywhere}
+.fg3{grid-template-columns:repeat(3,1fr)}
+.arow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #edf1f6;font-size:13px}
+.arow .nm{flex:1;min-width:160px}
+@media(max-width:900px){.fg3{grid-template-columns:1fr}.user{display:none}}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <div class="lbox">
+    <div class="brand"><div class="logo">🏗️</div><div><b>FixFirst</b><small>SMART MAINTENANCE SYSTEM</small></div></div>
+    <div id="loginPane">
+      <h2>Sign in</h2>
+      <p class="lsub">Enter your email and password. You will be taken to the page for your role.</p>
+      <div class="lerr" id="lerr"></div>
+      <label class="f" for="lEmail">Email</label>
+      <input class="in" id="lEmail" type="email" autocomplete="username" placeholder="name@example.com">
+      <label class="f" for="lPass" style="margin-top:12px">Password</label>
+      <div class="pw"><input class="in" id="lPass" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" id="lShow">Show</button></div>
+      <button type="button" class="btn" id="lSubmit" style="width:100%;justify-content:center;margin-top:18px;padding:11px">Sign in</button>
+      <p class="lsub" style="margin:14px 0 0">New citizen? <a href="#" data-act="show-reg">Create a reporter account</a></p>
+      <div class="demo"><b>Demo accounts</b> (hackathon prototype)<br>
+        Admin: admin@fixfirst.gov.in / Admin@123<br>
+        Field Inspector: inspector@fixfirst.gov.in / Field@123<br>
+        Reporter: citizen@fixfirst.gov.in / Report@123<br>
+        <button type="button" class="btn sm ghost" data-fill="admin">Fill admin</button><button type="button" class="btn sm ghost" data-fill="inspector">Fill inspector</button><button type="button" class="btn sm ghost" data-fill="reporter">Fill reporter</button></div>
+    </div>
+    <div id="regPane" style="display:none">
+      <h2>Create reporter account</h2>
+      <p class="lsub">For citizens who want to report public infrastructure problems.</p>
+      <div class="lerr" id="rerr"></div>
+      <label class="f" for="gName">Full name</label><input class="in" id="gName" autocomplete="name">
+      <label class="f" for="gEmail" style="margin-top:12px">Email</label><input class="in" id="gEmail" type="email" autocomplete="username">
+      <label class="f" for="gPass" style="margin-top:12px">Password (8+ characters, letters and numbers)</label><input class="in" id="gPass" type="password" autocomplete="new-password">
+      <label class="f" for="gPass2" style="margin-top:12px">Confirm password</label><input class="in" id="gPass2" type="password" autocomplete="new-password">
+      <button type="button" class="btn" id="regSubmit" style="width:100%;justify-content:center;margin-top:18px;padding:11px">Create account</button>
+      <p class="lsub" style="margin:14px 0 0"><a href="#" data-act="show-login">← Back to sign in</a></p>
+    </div>
+  </div>
+</div>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><div class="logo">🏗️</div><div><b>FixFirst</b><small>SMART MAINTENANCE SYSTEM</small></div></div>
+    <nav class="nav" id="nav">
+      <button data-view="dashboard" class="active"><span class="ic">📊</span>Dashboard</button>
+      <button data-view="issues"><span class="ic">📨</span>Reported Issues<span class="pill" id="pillI">0</span></button>
+      <button data-view="infra"><span class="ic">🏙️</span>Infrastructure</button>
+      <button data-view="report"><span class="ic">📝</span>Report Issue</button>
+      <button data-view="assess"><span class="ic">🧠</span>Check Importance</button>
+      <button data-view="queue"><span class="ic">📋</span>Pending Tasks<span class="pill" id="pillQ">0</span></button>
+      <button data-view="verify"><span class="ic">✅</span>Field Verification<span class="pill t" id="pillV">0</span></button>
+      <button data-view="analytics"><span class="ic">📈</span>Reports &amp; Analytics</button>
+      <button data-view="users"><span class="ic">👥</span>Users</button>
+    </nav>
+    <div class="side-foot">Evidence first. Priority second.<br>Decisions you can defend.<br><br><a href="#" data-act="reset" style="color:#5eead4">↺ Reset demo data</a></div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+  <div class="main">
+    <header class="top">
+      <button class="hamb" id="hamb" aria-label="Menu">☰</button>
+      <h1 id="pageTitle">Dashboard</h1>
+      <input class="tsearch" id="gSearch" placeholder="Search assets… (Enter)">
+      <span class="datechip" id="dateChip"></span>
+      <button class="bell" id="bell" aria-label="Alerts">🔔<i id="bellN">0</i></button>
+      <span class="user" id="userChip"></span>
+      <button class="btn sm ghost" id="logout" type="button">Logout</button>
+      <div class="notif" id="notif"></div>
+    </header>
+    <main class="content">
+
+<!-- DASHBOARD -->
+<section class="view active" id="view-dashboard">
+  <div class="ph"><div><h2>Command Dashboard</h2><p>Live view of network health, evidence quality and the repairs that matter most right now.</p></div><div class="sp"></div>
+    <button class="btn" data-go="report">＋ Report Issue</button><button class="btn navy" data-go="queue">Open Pending Tasks</button></div>
+  <div id="dashAlert"></div>
+  <div class="grid g6" id="kpis"></div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Area map · reported &amp; verified issues</h3><div class="sub">Marker colour shows priority; ✓ means field-verified. Click a marker for details.</div>
+      <div id="miniMap"></div>
+      <div class="lg"><span><i style="background:var(--crit)"></i>Critical</span><span><i style="background:var(--high)"></i>High</span><span><i style="background:var(--med)"></i>Medium</span><span><i style="background:var(--low)"></i>Low</span><span>✓ field-verified</span></div>
+      <div class="minfo" id="miniInfo"></div>
+      </div>
+    <div class="card"><h3>Awaiting assignment</h3><div class="sub">New reports not yet given to a Field Inspector</div><div id="assignBox"></div>
+      <div class="mact" style="justify-content:flex-start;margin-top:10px"><button class="btn sm ghost" data-go="issues">All reported issues</button></div></div>
+  </div>
+  <div class="grid g3 mt">
+    <div class="card"><h3>Network health by asset class</h3><div class="sub">Average condition rating (100 = like new)</div><div id="chHealth"></div></div>
+    <div class="card"><h3>Priority distribution</h3><div class="sub">Active assets by assessed priority level</div><div class="flex" id="chDonut"></div></div>
+    <div class="card"><h3>Citizen reports – last 6 months</h3><div class="sub">Volume of issues logged per month</div><div id="chTrend"></div></div>
+  </div>
+  <div class="grid g32 mt">
+    <div class="card"><h3>Top 6 priorities right now</h3><div class="sub">Ranked by evidence-adjusted priority score</div><div class="tw"><table><thead><tr><th>#</th><th>Asset</th><th>Score</th><th>Level</th><th>Est. cost</th><th>Evidence</th></tr></thead><tbody id="topBody"></tbody></table></div></div>
+    <div class="card"><h3>Recent activity</h3><div class="sub">Reports, verifications and works</div><div class="feed" id="feed"></div></div>
+  </div>
+</section>
+
+<!-- INFRASTRUCTURE -->
+<section class="view" id="view-infra">
+  <div class="ph"><div><h2>Infrastructure Management</h2><p>Registry of roads, drainage, water networks, streetlights and public buildings. Add, edit or remove assets – priority scores recalculate instantly.</p></div><div class="sp"></div><button class="btn" data-act="new-asset">＋ Add Asset</button></div>
+  <div class="card">
+    <div class="toolbar">
+      <input class="in" id="fSearch" placeholder="Search name, ID, ward…" style="min-width:220px">
+      <select class="in" id="fType"><option value="">All types</option></select>
+      <select class="in" id="fWard"><option value="">All wards</option></select>
+      <select class="in" id="fLevel"><option value="">All priorities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+      <select class="in" id="fStatus"><option value="">All work status</option><option>None</option><option>Scheduled</option><option>In Progress</option><option>Completed</option></select>
+      <select class="in" id="fSort"><option value="score">Sort: Priority score</option><option value="condition">Sort: Worst condition</option><option value="age">Sort: Oldest</option><option value="cost">Sort: Repair cost</option><option value="id">Sort: ID</option></select>
+      <span class="hint" id="infraCount"></span>
+    </div>
+    <div class="tw"><table><thead><tr><th>Asset</th><th>Type</th><th>Ward</th><th>Condition</th><th>Age</th><th>Score</th><th>Level</th><th>Work</th><th>Verified</th><th>Actions</th></tr></thead><tbody id="infraBody"></tbody></table></div>
+  </div>
+</section>
+
+<!-- REPORT -->
+<section class="view" id="view-report">
+  <div class="ph"><div><h2>Report Issue Board</h2><p id="rIntro"></p></div></div>
+  <div class="grid g21">
+    <div class="card">
+      <form id="reportForm" novalidate onsubmit="return false">
+        <div class="fg">
+          <div><label class="f" for="rType">Asset type *</label><select class="in" id="rType"></select></div>
+          <div><label class="f" for="rAsset">Affected asset *</label><select class="in" id="rAsset"></select></div>
+          <div class="full" id="newAssetBox" style="display:none"><div class="fg">
+            <div><label class="f" for="rNewName">New asset name *</label><input class="in" id="rNewName" placeholder="e.g. Lane 3 drain near temple"></div>
+            <div><label class="f" for="rNewWard">Ward / area *</label><input class="in" id="rNewWard" placeholder="e.g. Ward 6 – Lakeside"></div></div></div>
+          <div><label class="f" for="rIssue">Issue type *</label><select class="in" id="rIssue"></select></div>
+          <div><label class="f" for="rName">Reporter name *</label><input class="in" id="rName" placeholder="Your name"></div>
+          <div class="full"><label class="f" for="rLoc">Location / landmark *</label><input class="in" id="rLoc" placeholder="Street, landmark or exact spot, e.g. opposite City Hospital gate"></div>
+          <div class="full"><label class="f">Severity (1 = minor, 5 = dangerous) *</label><div class="sev" id="rSev"><label><input type="radio" name="sev" value="1">1</label><label><input type="radio" name="sev" value="2">2</label><label><input type="radio" name="sev" value="3" checked>3</label><label><input type="radio" name="sev" value="4">4</label><label><input type="radio" name="sev" value="5">5</label></div></div>
+          <div class="full"><label class="f" for="rDesc">Issue description *</label><textarea class="in" id="rDesc" placeholder="What did you observe? Since when? How is it affecting people?"></textarea></div>
+          <div class="full"><label class="f">Risk factors present</label><div class="chips" id="rHaz">
+            <label class="chip"><input type="checkbox" value="school">Near school</label>
+            <label class="chip"><input type="checkbox" value="hospital">Near hospital</label>
+            <label class="chip"><input type="checkbox" value="emergency">On emergency route</label>
+            <label class="chip"><input type="checkbox" value="electrical">Electrical hazard</label>
+            <label class="chip"><input type="checkbox" value="contamination">Contamination risk</label>
+            <label class="chip"><input type="checkbox" value="flood">Flooding risk</label></div></div>
+          <div><label class="f" for="rPhotos">Photos (up to 4)</label><input class="in" type="file" id="rPhotos" accept="image/*" multiple><div class="thumbs" id="rThumbs"></div><div class="hint">Photos help the inspector find and judge the problem.</div></div>
+          <div><label class="f" for="rGps">GPS (optional)</label><div style="display:flex;gap:8px"><input class="in" id="rGps" placeholder="Lat, Long"><button type="button" class="btn ghost sm" id="rGpsBtn">📍 Use GPS</button></div></div>
+        </div>
+        <div class="mact" style="justify-content:flex-start"><button class="btn" type="button" id="rSubmit">Submit Report</button><button type="reset" class="btn ghost" id="rReset">Clear</button></div>
+      </form>
+    </div>
+    <div>
+      <div class="card" id="rResult"></div>
+      <div class="card mt"><h3 id="rListTitle">Latest reports</h3><div class="sub" id="rListSub"></div><div id="rList"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ASSESS -->
+<section class="view" id="view-assess">
+  <div class="ph"><div><h2>Check Importance</h2><p>Transparent six-factor scoring with an evidence-confidence adjustment. Every point of the score is explained.</p></div><div class="sp"></div>
+    <select class="in" id="aSel" style="width:320px"></select><button class="btn" data-act="rerun">⟳ Re-check importance</button></div>
+  <div id="assessBody"></div>
+</section>
+
+<!-- QUEUE -->
+<section class="view" id="view-queue">
+  <div class="ph"><div><h2>Pending Tasks</h2><p>Work orders ranked by evidence-adjusted score. Use the filter to set the season and available budget and see what can be funded now and what must wait.</p></div></div>
+  <div class="grid g21">
+    <div class="card"><h3>Filter</h3><div class="sub">Season and budget change the ranking and funding below</div>
+      <div class="fg">
+        <div><label class="f">Type</label><select class="in" id="qType"><option value="">All types</option></select></div>
+        <div><label class="f">Level</label><select class="in" id="qLevel"><option value="">All levels</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+        <div><label class="f">Season</label><select class="in" id="qSeason"><option value="normal">Normal</option><option value="monsoon">Monsoon (drainage &amp; roads stressed)</option><option value="winter">Winter (early darkness)</option></select></div>
+        <div><label class="f">Available maintenance budget (₹)</label><input class="in" type="number" id="qBudget" value="15000000" min="0" step="100000"><div class="hint" id="qBudgetTxt"></div></div>
+        <div class="full"><label class="chip"><input type="checkbox" id="qFundOnly">Show funded only</label></div>
+      </div></div>
+    <div class="card" id="qFund"></div>
+  </div>
+  <div class="card mt"><div class="tw"><table><thead><tr><th>Rank</th><th>Asset</th><th>Type</th><th>Score</th><th>Level</th><th>Target date</th><th>Cost</th><th>Funding</th><th>Status</th><th>Actions</th></tr></thead><tbody id="qBody"></tbody></table></div></div>
+</section>
+
+<!-- VERIFY -->
+<section class="view" id="view-verify">
+  <div class="ph"><div><h2>Field Verification Board</h2><p id="vIntro"></p></div></div>
+  <div class="grid g12">
+    <div class="card"><h3 id="vTaskTitle">Verification tasks</h3><div class="sub" id="vTaskSub"></div><div class="steps" id="vTasks"></div></div>
+    <div>
+      <div class="card" id="vForm"></div>
+      <div class="card mt"><h3 id="vLogTitle">Verification log</h3><div class="sub">Before/after impact of each inspection, with site photos</div><div class="tw"><table><thead><tr><th>Date</th><th>Asset</th><th>Inspector</th><th>Status</th><th>Condition</th><th>Score</th><th>Photos</th><th>Remarks</th></tr></thead><tbody id="vLog"></tbody></table></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ANALYTICS -->
+<section class="view" id="view-analytics">
+  <div class="ph"><div><h2>Reports &amp; Analytics</h2><p>Summaries for council meetings, budget requests and audit trails.</p></div><div class="sp"></div>
+    <button class="btn ghost" data-act="exp-csv">⬇ Export CSV</button><button class="btn ghost" data-act="exp-json">⬇ Export JSON</button><button class="btn navy" data-act="print">🖨 Print / Save PDF</button></div>
+  <div class="card"><h3>Executive summary</h3><div class="sub">Generated from current data</div><div class="callout" id="anNarr"></div></div>
+  <div class="grid g3 mt">
+    <div class="card"><h3>Repair backlog by asset class</h3><div class="sub">Estimated cost of active (not completed) works</div><div id="anCost"></div></div>
+    <div class="card"><h3>Issues by type</h3><div class="sub">Count of all reports</div><div id="anIssues"></div></div>
+    <div class="card"><h3>Evidence quality</h3><div class="sub">How well-verified is the data?</div><div id="anEv"></div></div>
+  </div>
+  <div class="card mt"><h3>Ward-wise performance</h3><div class="sub">Where to focus teams and money</div><div class="tw"><table><thead><tr><th>Ward</th><th>Assets</th><th>Avg condition</th><th>Critical / High</th><th>Active reports</th><th>Backlog cost</th><th>Verified</th></tr></thead><tbody id="anWard"></tbody></table></div></div>
+  <div class="card mt"><h3>Methodology</h3><div class="sub">How the score is built</div>
+    <p style="font-size:13.5px;color:#34475f">Priority score (0–100) = weighted sum of six factors: <b>Damage</b> (100 − condition), <b>Safety risk</b> (hazard level + risk flags in citizen reports), <b>Public impact</b> (log-scaled users served), <b>Facility criticality</b> (schools, hospitals, arterial links), <b>Citizen evidence</b> (severity and photos of active reports) and <b>Age &amp; neglect</b> (age vs design life and days since last inspection). The result is multiplied by an evidence-confidence factor (0.80–1.00) built from field verification, number of independent reports and inspection recency. Levels: Critical ≥ 65, High ≥ 50, Medium ≥ 35, Low &lt; 35. Target response: 2 days / 7 days / 30 days / 90 days.</p></div>
+</section>
+
+<!-- ISSUES -->
+<section class="view" id="view-issues">
+  <div class="ph"><div><h2>Reported Issues</h2><p>Every citizen and staff report in one place. Assign open issues to a Field Inspector, then review their verification and site photos.</p></div></div>
+  <div class="card">
+    <div class="toolbar">
+      <input class="in" id="iSearch" placeholder="Search report, asset, reporter…" style="min-width:220px">
+      <select class="in" id="iStatus"><option value="">All statuses</option><option>Open</option><option>Assigned</option><option>Verified</option><option>Needs Repair</option><option>Rejected</option><option>Dismissed</option><option>Resolved</option></select>
+      <select class="in" id="iInsp"><option value="">All inspectors</option></select>
+      <span class="hint" id="iCount"></span>
+    </div>
+    <div class="tw"><table><thead><tr><th>Report</th><th>Asset / location</th><th>Issue</th><th>Sev.</th><th>Reporter</th><th>Photos</th><th>Status</th><th>Assigned to</th><th>Actions</th></tr></thead><tbody id="iBody"></tbody></table></div>
+  </div>
+</section>
+
+<!-- USERS -->
+<section class="view" id="view-users">
+  <div class="ph"><div><h2>User Management</h2><p>Create and manage Field Inspector and Reporter accounts. Passwords are stored as salted hashes; temporary passwords are shown once.</p></div></div>
+  <div class="grid g21">
+    <div class="card"><h3>Accounts</h3><div class="sub">Disable an account to block sign-in without deleting its history</div>
+      <div class="lerr" id="uMsg"></div>
+      <div class="tw"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Activity</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table></div></div>
+    <div class="card"><h3>Add account</h3><div class="sub">Give the person their temporary password</div>
+      <div class="fg">
+        <div class="full"><label class="f" for="uName">Full name *</label><input class="in" id="uName"></div>
+        <div class="full"><label class="f" for="uEmail">Email *</label><input class="in" id="uEmail" type="email"></div>
+        <div><label class="f" for="uRole">Role *</label><select class="in" id="uRole"><option value="inspector">Field Inspector</option><option value="reporter">Reporter (Citizen)</option></select></div>
+        <div><label class="f" for="uPass">Temporary password *</label><input class="in" id="uPass" type="text" placeholder="8+ chars, letters and numbers"></div>
+      </div>
+      <div class="mact" style="justify-content:flex-start"><button class="btn" type="button" id="uCreate">Create account</button></div>
+    </div>
+  </div>
+</section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Asset modal -->
+<div class="modal" id="assetModal"><div class="mbox"><h3 id="mTitle">Add asset</h3>
+  <form id="assetForm" novalidate onsubmit="return false"><div class="fg">
+    <div class="full"><label class="f">Asset name *</label><input class="in" name="name"></div>
+    <div><label class="f">Type *</label><select class="in" name="type" id="afType"></select></div>
+    <div><label class="f">Ward / area *</label><input class="in" name="ward" list="wardList"></div>
+    <div><label class="f">Condition rating (0–100)</label><input class="in" type="number" name="condition" min="0" max="100"></div>
+    <div><label class="f">Last inspected</label><input class="in" type="date" name="lastInspected"></div>
+    <div><label class="f">Age (years)</label><input class="in" type="number" name="age" min="0"></div>
+    <div><label class="f">Design life (years)</label><input class="in" type="number" name="life" min="1"></div>
+    <div><label class="f">Daily users / people served</label><input class="in" type="number" name="population" min="0"></div>
+    <div><label class="f">Est. repair cost (₹)</label><input class="in" type="number" name="cost" min="0"></div>
+    <div><label class="f">Criticality (1–5)</label><select class="in" name="criticality"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+    <div><label class="f">Safety hazard (1–5)</label><select class="in" name="hazard"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+  </div><datalist id="wardList"></datalist>
+  <div class="mact"><button type="button" class="btn ghost" data-act="close-modal">Cancel</button><button class="btn" type="button" id="aSave">Save asset</button></div></form>
+</div></div>
+<!-- Issue details modal (admin) -->
+<div class="modal" id="issueModal"><div class="mbox wide" id="issueBody"></div></div>
+<!-- Photo viewer -->
+<div class="modal" id="photoModal"><div class="mbox"><img id="photoBig" alt="Site photo"><div class="mact"><button type="button" class="btn ghost" data-act="close-modal">Close</button></div></div></div>
+<div id="toast"></div>
+
+<script>
+/* ============================ CONSTANTS ============================ */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const NOW=new Date();
+const iso=d=>d.toISOString().slice(0,10);
+const daysAgo=n=>iso(new Date(NOW.getTime()-n*864e5));
+const daysAhead=n=>iso(new Date(NOW.getTime()+n*864e5));
+const daysSince=s=>Math.max(0,Math.floor((NOW-new Date(s))/864e5));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cl=(v,a=0,b=100)=>Math.min(b,Math.max(a,v));
+const fmtD=s=>new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+function inr(n){n=Math.round(n);if(n>=1e7)return '₹'+(n/1e7).toFixed(2)+' Cr';if(n>=1e5)return '₹'+(n/1e5).toFixed(1)+' L';return '₹'+n.toLocaleString('en-IN')}
+const TYPES={road:{l:'Roads',i:'🛣️',p:'RD',b:100,c:'#0ea5e9'},drainage:{l:'Drainage',i:'🌊',p:'DR',b:200,c:'#14b8a6'},water:{l:'Water network',i:'💧',p:'WN',b:300,c:'#3b82f6'},streetlight:{l:'Streetlights',i:'💡',p:'SL',b:400,c:'#f59e0b'},building:{l:'Public buildings',i:'🏛️',p:'BL',b:500,c:'#8b5cf6'}};
+const ISSUES={road:['Pothole','Surface cracking','Waterlogging','Edge collapse','Missing signage'],drainage:['Blockage','Overflow','Collapsed cover','Foul odour/sewage leak','Silt buildup'],water:['Pipe leakage','Low pressure','Contamination','Burst main','Pump failure'],streetlight:['Non-functional lights','Flickering','Exposed wiring','Pole damage','Timer fault'],building:['Structural crack','Roof leakage','Electrical fault','Sanitation failure','Accessibility issue']};
+const W_LABELS={damage:'Damage level',safety:'Safety risk',impact:'Public impact',crit:'Facility criticality',reports:'Citizen evidence',age:'Age & neglect'};
+const W_DESC={damage:'100 − condition rating',safety:'Hazard level + risk flags',impact:'Users served (log scale)',crit:'Schools, hospitals, arterial',reports:'Severity & photos of reports',age:'Age vs life + inspection gap'};
+const DEFAULT_W={damage:28,safety:24,impact:16,crit:10,reports:10,age:12};
+const SLA={Critical:2,High:7,Medium:30,Low:90};
+const LCOL={Critical:'var(--crit)',High:'var(--high)',Medium:'var(--med)',Low:'var(--low)'};
+const ACTION={road:'Patch or resurface the failed section; check sub-base and drainage.',drainage:'Desilt/clear, repair or replace covers and failed sections; test flow capacity.',water:'Isolate and repair leaks, flush/test water quality, review valves and pressure.',streetlight:'Replace failed luminaires, make wiring safe, reset timers and test circuits.',building:'Engage a structural/electrical inspector; make safe, then repair or retrofit.'};
+const PREFIX={Critical:'Immediate response – make the site safe within 48 h. ',High:'Schedule within 7 days. ',Medium:'Include in the next monthly maintenance cycle. ',Low:'Monitor and fold into preventive maintenance. '};
+const KEY='fixfirst_v2';
+let state,ui={verifyKey:null,vFiles:[],vFormKey:null,assessId:null,editId:null,view:'dashboard',lastReport:null,miniSel:null,busy:false};
+
+/* ============================ SEED DATA ============================ */
+function seed(){
+  const A=(id,name,type,ward,condition,age,life,insp,population,criticality,hazard,cost,verified,work)=>({id,name,type,ward,condition,age,life,lastInspected:daysAgo(insp),population,criticality,hazard,cost,verified,work:work||'None'});
+  const assets=[
+   A('RD-101','Central Avenue (Junction 4–7)','road','Ward 3 – Central',38,14,15,210,42000,5,4,1850000,false),
+   A('RD-102','Lakeview Link Road','road','Ward 7 – Lakeside',55,9,15,120,18000,3,2,720000,true,'Scheduled'),
+   A('RD-103','Station Road Flyover Approach','road','Ward 3 – Central',29,18,20,300,56000,5,5,3400000,false),
+   A('RD-104','Green Park Residential Lane 5','road','Ward 11 – Green Park',72,6,15,60,2400,2,1,180000,true,'Scheduled'),
+   A('RD-105','Industrial Estate Ring Road','road','Ward 9 – Industrial',44,12,15,240,15500,3,3,1250000,false),
+   A('RD-106','Market Street Pavement','road','Ward 5 – Old Market',47,11,12,180,28000,4,3,560000,true),
+   A('DR-201','Main Storm Drain – Canal Street','drainage','Ward 5 – Old Market',31,22,25,400,31000,4,4,2100000,false),
+   A('DR-202','Riverside Culvert 3','drainage','Ward 2 – Riverside',40,17,30,270,12000,3,4,950000,true),
+   A('DR-203','Hillcrest Roadside Drain','drainage','Ward 8 – Hillcrest',63,8,25,90,5200,2,2,310000,true),
+   A('DR-204','Old Market Sewer Line B','drainage','Ward 5 – Old Market',35,26,30,330,22000,4,4,2750000,false),
+   A('DR-205','Industrial Estate Outfall','drainage','Ward 9 – Industrial',52,13,25,150,9800,3,3,880000,true,'In Progress'),
+   A('WN-301','Trunk Main 600 mm – North Zone','water','Ward 1 – North',42,28,40,200,64000,5,3,5200000,false),
+   A('WN-302','Riverside Distribution Pipeline','water','Ward 2 – Riverside',58,15,35,140,14500,3,2,1300000,true),
+   A('WN-303','Green Park Tank Feeder Main','water','Ward 11 – Green Park',76,7,30,70,8800,3,1,420000,true),
+   A('WN-304','Hillcrest Booster Pump Station','water','Ward 8 – Hillcrest',49,19,25,260,11500,4,3,1650000,false),
+   A('WN-305','Old Market Service Connections','water','Ward 5 – Old Market',33,31,35,380,17500,3,4,980000,false),
+   A('SL-401','Central Avenue Lighting (42 poles)','streetlight','Ward 3 – Central',51,8,12,100,42000,4,3,380000,true),
+   A('SL-402','Lakeside Promenade Lights','streetlight','Ward 7 – Lakeside',36,10,12,230,9500,2,3,260000,false),
+   A('SL-403','Station Road Underpass Lights','streetlight','Ward 3 – Central',22,9,12,340,30000,5,5,190000,false),
+   A('SL-404','Hillcrest Ring Road Lights','streetlight','Ward 8 – Hillcrest',68,4,12,50,3900,2,2,140000,true),
+   A('BL-501','Ward 5 Primary Health Centre','building','Ward 5 – Old Market',46,29,50,280,9000,5,3,2400000,false),
+   A('BL-502','Municipal School Block B','building','Ward 2 – Riverside',39,33,50,310,1200,5,4,3100000,false),
+   A('BL-503','Green Park Community Hall','building','Ward 11 – Green Park',92,15,50,20,2500,2,1,450000,true,'Completed'),
+   A('BL-504','Ward 1 Office Annex','building','Ward 1 – North',57,24,50,150,600,2,2,520000,true),
+   A('BL-505','Market Public Toilet Complex','building','Ward 5 – Old Market',34,17,30,360,7200,3,4,640000,false)
+  ];
+  const R=(assetId,issue,severity,d,photos,reporter,desc,status,hazards)=>({assetId,issue,severity,date:daysAgo(d),photos,photoNames:[],reporter,desc,status,hazards:hazards||[]});
+  const reports=[
+   R('RD-101','Pothole',4,12,3,'Residents Welfare Assn.','Multiple deep potholes near Junction 5; two-wheelers skidding in the evening.','Open',['school']),
+   R('RD-101','Waterlogging',3,40,1,'Commuter (mobile app)','Water stagnates for hours after light rain at the Junction 6 dip.','Open',[]),
+   R('RD-103','Edge collapse',5,6,4,'Traffic Police','Approach slab edge crumbling; temporary barricade needed urgently.','Open',['emergency']),
+   R('DR-201','Overflow',4,9,2,'Shopkeepers Association','Drain overflows onto Canal Street every evening, entering shops.','Open',['flood']),
+   R('DR-201','Collapsed cover',5,20,2,'Councillor office','Cover slab broken – open pit on the footpath used by school children.','Open',['school']),
+   R('DR-204','Foul odour/sewage leak',3,31,1,'Resident','Sewage seeping onto the road near the vegetable market.','Open',['contamination']),
+   R('WN-301','Burst main',4,4,3,'Water board patrol','Sharp pressure drop and visible seepage around the valve chamber.','Open',[]),
+   R('WN-305','Contamination',4,15,2,'Resident','Brown, foul-smelling water in taps for three days.','Open',['contamination']),
+   R('SL-403','Non-functional lights',5,11,3,'Night-shift workers','Underpass completely dark; two theft incidents reported to police.','Open',['emergency']),
+   R('SL-402','Exposed wiring',4,25,2,'Morning walker','Open junction box with bare wires beside the promenade bench.','Open',['electrical']),
+   R('BL-501','Roof leakage',3,18,2,'Health centre staff','Ceiling leaks into the pharmacy store during rain.','Open',['hospital']),
+   R('BL-502','Structural crack',5,8,4,'School principal','Diagonal cracks on the staircase wall; students rerouted.','Open',['school']),
+   R('BL-505','Sanitation failure',3,52,1,'Vendors Union','Water supply to the toilet complex fails most afternoons.','Open',[]),
+   R('WN-304','Pump failure',3,22,0,'Pump operator','Booster pump trips repeatedly; supply to upper streets is irregular.','Open',[]),
+   R('RD-106','Surface cracking',3,70,1,'Resident','Alligator cracking along the bus stop frontage.','Verified',[]),
+   R('DR-202','Blockage',3,33,1,'Farmer','Silt and plastic waste blocking culvert mouth.','Verified',[]),
+   R('RD-105','Pothole',2,150,0,'Truck driver','Potholes near gate 2.','Dismissed',[]),
+   R('SL-401','Flickering',2,120,0,'Resident','Several poles flicker at night.','Resolved',[]),
+   R('DR-205','Overflow',3,140,1,'Factory manager','Outfall overtops after rain.','Verified',['flood']),
+   R('BL-503','Roof leakage',3,160,1,'Hall caretaker','Roof leakage over stage area.','Resolved',[])
+  ].map((r,i)=>({id:'R-'+(1001+i),...r}));
+  const verifications=[
+   {id:'V-1',assetId:'BL-503',inspector:'Er. Meera Nair',date:daysAgo(22),outcome:'Confirmed',condBefore:60,condAfter:60,scoreBefore:38.2,scoreAfter:38.2,notes:'Roof leak confirmed; repair scheduled and since completed.'},
+   {id:'V-2',assetId:'RD-105',inspector:'Er. Rahul Verma',date:daysAgo(140),outcome:'Rejected',condBefore:44,condAfter:50,scoreBefore:52.0,scoreAfter:47.1,notes:'Reported potholes were filled; no active defect at gate 2.'},
+   {id:'V-3',assetId:'RD-102',inspector:'Er. Anita Das',date:daysAgo(18),outcome:'Adjusted',condBefore:62,condAfter:55,scoreBefore:42.5,scoreAfter:46.0,notes:'Rutting worse than reported; edge failure beyond chainage 1.2 km.'}
+  ];
+  const activity=[
+   {t:Date.now()-3600e3*2,msg:'Report R-1007 logged: Burst main at WN-301 (severity 4)'},
+   {t:Date.now()-3600e3*20,msg:'DR-205 outfall repair started – crew team B'},
+   {t:Date.now()-3600e3*50,msg:'Field verification V-3 adjusted RD-102 condition 62 → 55'},
+   {t:Date.now()-3600e3*130,msg:'BL-503 Community Hall repair completed and closed'}
+  ];
+  const CIT='citizen@fixfirst.gov.in',I1='inspector@fixfirst.gov.in',I2='inspector2@fixfirst.gov.in';
+  const pr=(id,o)=>Object.assign(reports.find(r=>r.id===id),o);
+  reports.forEach(r=>{r.photoIds=[];r.location='';r.reporterEmail='';r.assignedTo=''});
+  ['R-1002','R-1005','R-1008','R-1013'].forEach(id=>pr(id,{reporterEmail:CIT,reporter:'Priya Sharma'}));
+  pr('R-1003',{status:'Assigned',assignedTo:I1,assignedAt:daysAgo(2)});
+  pr('R-1012',{status:'Assigned',assignedTo:I1,assignedAt:daysAgo(1)});
+  pr('R-1009',{status:'Assigned',assignedTo:I2,assignedAt:daysAgo(3)});
+  Object.assign(verifications[0],{inspectorEmail:I1,status:'Verified',reportId:'R-1020',photoIds:[]});
+  Object.assign(verifications[1],{inspectorEmail:I2,status:'Rejected',reportId:'R-1017',photoIds:[]});
+  Object.assign(verifications[2],{inspectorEmail:'',status:'Needs Repair',reportId:'',photoIds:[]});
+  const users=[
+    mkUser('U-1','admin@fixfirst.gov.in','Rakesh Menon','admin','Admin@123',daysAgo(200)),
+    mkUser('U-2',I1,'Er. Meera Nair','inspector','Field@123',daysAgo(150)),
+    mkUser('U-3',I2,'Er. Rahul Verma','inspector','Field@123',daysAgo(120)),
+    mkUser('U-4',CIT,'Priya Sharma','reporter','Report@123',daysAgo(60))
+  ];
+  return {assets,reports,verifications,activity,users,photos:{},weights:{...DEFAULT_W},seq:{report:1020,ver:3,photo:0,user:4}};
+}
+let lastRaw=null;
+function validState(s){return !!(s&&s.assets&&s.reports&&s.weights&&s.users&&s.photos)}
+function load(){try{const raw=localStorage.getItem(KEY),s=JSON.parse(raw);if(validState(s)){lastRaw=raw;return s}}catch(e){}return seed()}
+function save(){if(!STORE_OK)return true;try{const s=JSON.stringify(state);localStorage.setItem(KEY,s);lastRaw=s;return true}catch(e){return false}}
+/* All tabs/windows share one store. Re-read it whenever another tab has changed it, so nobody works on (or overwrites with) stale data. */
+function refreshState(){
+  if(!STORE_OK)return false;
+  try{const raw=localStorage.getItem(KEY);if(!raw||raw===lastRaw)return false;const s=JSON.parse(raw);if(validState(s)){state=s;lastRaw=raw;return true}}catch(e){}
+  return false;
+}
+/* commit(): take the latest data, apply a change, save it, and roll back if storage is full or the change fails */
+function commit(fn){refreshState();const snap=JSON.stringify(state);try{fn()}catch(err){state=JSON.parse(snap);if(err&&err.message==='stale'){toast('This item was just changed in another window. The page has been refreshed – please check it and try again.');renderView()}else toast('Something went wrong – nothing was saved.');return false}if(save())return true;state=JSON.parse(snap);toast('Browser storage is full – use fewer or smaller photos, or ask the Admin to reset the demo data.');return false}
+function log(msg){state.activity.unshift({t:Date.now(),msg});state.activity=state.activity.slice(0,15)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3400)}
+function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<48)return h+' h ago';return Math.round(h/24)+' days ago'}
+
+/* ============================ SECURITY: ROLES, HASHING, SESSION ============================ */
+const ACTIVE=['Open','Assigned','Verified','Needs Repair'];
+const ROLE_LABEL={admin:'Administrator',reporter:'Reporter (Citizen)',inspector:'Field Inspector'};
+const ROLE_HOME={admin:'dashboard',reporter:'report',inspector:'verify'};
+const ROLE_VIEWS={admin:['dashboard','issues','infra','report','assess','queue','verify','analytics','users'],reporter:['report'],inspector:['verify']};
+const PERMS={'asset.write':['admin'],'report.create':['admin','reporter'],'report.assign':['admin'],'report.dismiss':['admin'],'work.advance':['admin'],'verify.submit':['admin','inspector'],'user.manage':['admin'],'data.export':['admin'],'data.reset':['admin']};
+let STORE_OK=true;try{localStorage.setItem('__fx','1');localStorage.removeItem('__fx')}catch(e){STORE_OK=false}
+const SKEY='fixfirst_session';let sessionId=null;try{sessionId=sessionStorage.getItem(SKEY)}catch(e){}
+const attempts={};
+function sha256(s){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const b=unescape(encodeURIComponent(s)),l=b.length,w=[];
+  for(let i=0;i<l;i++)w[i>>2]|=b.charCodeAt(i)<<(24-(i%4)*8);
+  w[l>>2]|=0x80<<(24-(l%4)*8);
+  w[(((l+8)>>6)+1)*16-1]=l*8;
+  const W=new Array(64);
+  for(let i=0;i<w.length;i+=16){
+    let a=H[0],bb=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],hh=H[7];
+    for(let j=0;j<64;j++){
+      if(j<16)W[j]=w[i+j]|0;else{const x=W[j-15],y=W[j-2];W[j]=(((x>>>7|x<<25)^(x>>>18|x<<14)^(x>>>3))+W[j-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^(y>>>10))+W[j-16])|0}
+      const t1=(hh+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+((e&f)^(~e&g))+K[j]+W[j])|0;
+      const t2=(((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+((a&bb)^(a&c)^(bb&c)))|0;
+      hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+hh)|0;
+  }
+  return H.map(x=>('00000000'+(x>>>0).toString(16)).slice(-8)).join('');
+}
+function rid(n){const c='abcdefghijklmnopqrstuvwxyz0123456789';let o='';try{const a=new Uint32Array(n);crypto.getRandomValues(a);for(const x of a)o+=c[x%c.length]}catch(e){for(let i=0;i<n;i++)o+=c[Math.floor(Math.random()*c.length)]}return o}
+function hashPw(salt,pw){let x=sha256(salt+'|'+pw);for(let i=0;i<2000;i++)x=sha256(x+salt);return x}
+function mkUser(id,email,name,role,pw,created){const salt=rid(16);return {id,email:email.toLowerCase(),name,role,salt,hash:hashPw(salt,pw),active:true,created:created||daysAgo(0)}}
+const strongPw=p=>p.length>=8&&/[A-Za-z]/.test(p)&&/\d/.test(p);
+const userById=id=>state.users.find(u=>u.id===id);
+const userByEmail=e=>state.users.find(u=>u.email===String(e||'').toLowerCase());
+const userName=e=>{const u=userByEmail(e);return u?u.name:(e||'–')};
+const cur=()=>{const u=sessionId&&state?userById(sessionId):null;return u&&u.active?u:null};
+const can=a=>{const u=cur();return !!u&&!!PERMS[a]&&PERMS[a].includes(u.role)};
+function guard(a){if(can(a))return true;toast('Not authorised: your role cannot do that.');return false}
+function lerr(m,ok){const e=$('#lerr');e.textContent=m;e.classList.toggle('show',!!m);e.classList.toggle('ok',!!ok)}
+function rerr(m){const e=$('#rerr');e.textContent=m;e.classList.toggle('show',!!m)}
+function showPane(p){$('#loginPane').style.display=p==='login'?'':'none';$('#regPane').style.display=p==='reg'?'':'none'}
+function showLogin(){$('#login').classList.remove('hide');showPane('login')}
+function doLogin(){
+  const email=$('#lEmail').value.trim().toLowerCase(),pw=$('#lPass').value;
+  if(!email||!pw){lerr('Please enter both email and password.');return}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){lerr('Please enter a valid email address.');return}
+  const at=attempts[email]||(attempts[email]={n:0,lock:0});
+  if(Date.now()<at.lock){lerr('Too many failed attempts. Try again in '+Math.ceil((at.lock-Date.now())/1000)+' s.');return}
+  const u=userByEmail(email);
+  const ok=!!u&&u.hash===hashPw(u.salt,pw);
+  if(!ok){at.n++;if(at.n>=5){at.lock=Date.now()+30000;at.n=0;lerr('Too many failed attempts. Locked for 30 seconds.')}else lerr('Incorrect email or password. '+(5-at.n)+' attempt(s) left.');$('#lPass').value='';return}
+  if(!u.active){lerr('This account has been disabled. Please contact the administrator.');return}
+  at.n=0;sessionId=u.id;try{sessionStorage.setItem(SKEY,u.id)}catch(e){}
+  $('#lEmail').value='';$('#lPass').value='';lerr('');
+  enterApp(false);toast('Welcome, '+u.name+' — '+ROLE_LABEL[u.role]);
+}
+function doRegister(){
+  const name=$('#gName').value.trim(),email=$('#gEmail').value.trim().toLowerCase(),p1=$('#gPass').value,p2=$('#gPass2').value;
+  if(name.length<2){rerr('Please enter your full name.');return}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){rerr('Please enter a valid email address.');return}
+  if(!strongPw(p1)){rerr('Password must be at least 8 characters and include letters and numbers.');return}
+  if(p1!==p2){rerr('The two passwords do not match.');return}
+  if(userByEmail(email)){rerr('An account with this email already exists.');return}
+  const ok=commit(()=>{state.users.push(mkUser('U-'+(++state.seq.user),email,name,'reporter',p1));log('New reporter account created: '+name)});
+  if(!ok)return;
+  ['#gName','#gEmail','#gPass','#gPass2'].forEach(s=>$(s).value='');rerr('');
+  showPane('login');$('#lEmail').value=email;lerr('Account created. Please sign in.',true);
+}
+function enterApp(reload){
+  const u=cur();if(!u){showLogin();return}
+  $('#login').classList.add('hide');
+  $('#userChip').innerHTML='<b>'+esc(u.name)+'</b>'+ROLE_LABEL[u.role];
+  const vs=ROLE_VIEWS[u.role],adm=u.role==='admin';
+  $$('#nav button').forEach(b=>b.style.display=vs.includes(b.dataset.view)?'':'none');
+  $('#gSearch').style.display=adm?'':'none';$('#bell').style.display=adm?'':'none';
+  $$('[data-act=reset]').forEach(a=>a.style.display=adm?'':'none');
+  let v=ROLE_HOME[u.role];
+  if(reload){const hv=location.hash.replace(/^#\/?/,'');if(hv&&vs.includes(hv))v=hv}
+  go(v);
+}
+function logout(){
+  sessionId=null;try{sessionStorage.removeItem(SKEY)}catch(e){}
+  ui.verifyKey=null;ui.miniSel=null;ui.vFiles=[];
+  $$('.modal.open').forEach(m=>m.classList.remove('open'));$('#notif').classList.remove('open');
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  showLogin();lerr('');$('#lEmail').focus();
+}
+
+/* ============================ PRIORITY ENGINE ============================ */
+const activeReports=id=>state.reports.filter(r=>r.assetId===id&&ACTIVE.includes(r.status));
+const levelOf=s=>s>=65?'Critical':s>=50?'High':s>=35?'Medium':'Low';
+function calc(a,w=state.weights,sc){
+  const f=sc||{season:'normal',growth:0,evidence:true,boost:false};
+  const reps=activeReports(a.id);
+  const flags=new Set();reps.forEach(r=>(r.hazards||[]).forEach(h=>flags.add(h)));
+  let damage=100-a.condition,safety=a.hazard*20+flags.size*6;
+  if(f.season==='monsoon'){if(a.type==='drainage'){damage*=1.25;safety*=1.2}else if(a.type==='road')damage*=1.1;else if(a.type==='water')safety*=1.1}
+  if(f.season==='winter'&&a.type==='streetlight')safety*=1.25;
+  const pop=a.population*(1+(f.growth||0)/100);
+  const impact=cl(Math.log10(pop+1)/Math.log10(60000)*100);
+  let crit=a.criticality*20;if(flags.has('school')||flags.has('hospital'))crit=Math.max(crit,80);
+  const rep=cl(reps.reduce((s,r)=>s+r.severity*8+Math.min(r.photos||0,3)*4,0));
+  const age=Math.round((0.6*Math.min(1,a.age/a.life)+0.4*Math.min(1,daysSince(a.lastInspected)/365))*100);
+  const c={damage:cl(damage),safety:cl(safety),impact,crit:cl(crit),reports:rep,age};
+  const tw=Object.values(w).reduce((s,v)=>s+v,0)||1;
+  let raw=0;for(const k in c)raw+=c[k]*(w[k]||0)/tw;
+  const conf=cl(40+(a.verified?30:0)+Math.min(20,reps.length*5)+(daysSince(a.lastInspected)<=180?10:0));
+  let fin=f.evidence?raw*(0.8+0.2*conf/100):raw;
+  if(f.boost&&a.type==='building'&&a.criticality>=5)fin+=10;
+  fin=Math.round(cl(fin)*10)/10;
+  return {c,raw:Math.round(raw*10)/10,conf,score:fin,level:levelOf(fin),reps,flags:[...flags],w:Object.fromEntries(Object.keys(c).map(k=>[k,w[k]/tw]))};
+}
+function ranked(w,sc){return state.assets.filter(a=>a.work!=='Completed').map(a=>({a,r:calc(a,w,sc)})).sort((x,y)=>y.r.score-x.r.score)}
+function allocate(list,budget){let left=budget;list.forEach(x=>{if(x.a.cost<=left){x.funded=true;left-=x.a.cost}else x.funded=false});return left}
+function targetDate(a,r){return daysAhead(SLA[r.level])}
+function oldestOpen(id){const o=state.reports.filter(r=>r.assetId===id&&(r.status==='Open'||r.status==='Assigned'));return o.length?Math.max(...o.map(r=>daysSince(r.date))):0}
+function slaRisk(){return ranked(state.weights).filter(x=>x.a.work==='None'&&oldestOpen(x.a.id)>SLA[x.r.level])}
+
+/* ============================ UI HELPERS ============================ */
+const wBadge=w=>`<span class="badge ${w==='None'?'b-n':w==='Scheduled'?'b-s':w==='In Progress'?'b-p':'b-d'}">${w==='None'?'Not scheduled':w}</span>`;
+const lBadge=l=>`<span class="badge b-${l}">${l}</span>`;
+function hbars(rows){return rows.map(r=>`<div class="hb"><span>${r.label}</span><div class="hb-t"><div class="hb-f" style="width:${Math.max(2,r.value/r.max*100)}%;background:${r.color}"></div></div><span class="hb-v">${r.text}</span></div>`).join('')}
+function donut(segs){const tot=segs.reduce((s,x)=>s+x.v,0)||1,C=2*Math.PI*42;let off=0;const cs=segs.map(s=>{const len=s.v/tot*C;const e=`<circle r="42" cx="60" cy="60" fill="none" stroke="${s.c}" stroke-width="16" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;off+=len;return e}).join('');return `<svg viewBox="0 0 120 120" class="donut"><circle r="42" cx="60" cy="60" fill="none" stroke="#e8eef5" stroke-width="16"/>${cs}<text x="60" y="60" text-anchor="middle" class="dn">${tot}</text><text x="60" y="73" text-anchor="middle" class="dl">active assets</text></svg>`}
+function vbars(data){const W=360,H=150,max=Math.max(1,...data.map(d=>d.v)),bw=W/data.length;return `<svg viewBox="0 0 ${W} ${H+24}" class="vb">`+data.map((d,i)=>{const h=d.v/max*(H-22),x=i*bw+bw*.2;return `<rect x="${x}" y="${H-h}" width="${bw*.6}" height="${h}" rx="5" fill="var(--teal)"/><text x="${x+bw*.3}" y="${H-h-5}" text-anchor="middle" class="vbv">${d.v}</text><text x="${x+bw*.3}" y="${H+16}" text-anchor="middle" class="vbl">${d.l}</text>`}).join('')+'</svg>'}
+function download(name,text,mime){const b=new Blob([text],{type:mime});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),500)}
+const assetById=id=>state.assets.find(a=>a.id===id);
+const nameOf=id=>{const a=assetById(id);return a?a.name:id};
+
+/* ============================ NAVIGATION ============================ */
+const TITLES={dashboard:'Dashboard',issues:'Reported Issues',infra:'Infrastructure Management',report:'Report Issue Board',assess:'Check Importance',queue:'Pending Tasks',verify:'Field Verification Board',analytics:'Reports & Analytics',users:'User Management'};
+function go(v){
+  const u=cur();if(!u){showLogin();return}
+  if(!TITLES[v])v=ROLE_HOME[u.role];
+  else if(!ROLE_VIEWS[u.role].includes(v)){toast('Access denied: your role ('+ROLE_LABEL[u.role]+') cannot open that page.');v=ROLE_HOME[u.role]}
+  ui.view=v;
+  $$('.view').forEach(s=>s.classList.toggle('active',s.id==='view-'+v));
+  $$('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  $('#pageTitle').textContent=TITLES[v];
+  $('#side').classList.remove('open');$('#overlay').classList.remove('open');$('#notif').classList.remove('open');
+  try{history.replaceState(null,'','#/'+v)}catch(e){}
+  renderView();window.scrollTo({top:0});
+}
+function renderView(){
+  if(!cur())return;
+  ({dashboard:renderDash,issues:renderIssues,infra:renderInfra,report:renderReportView,assess:renderAssess,queue:renderQueue,verify:renderVerify,analytics:renderAnalytics,users:renderUsers})[ui.view]();
+  renderChrome();
+}
+function renderChrome(){
+  const u=cur();if(!u)return;
+  $('#pillV').textContent=verifyTasks().length;
+  if(u.role!=='admin')return;
+  const rk=ranked(state.weights);
+  $('#pillQ').textContent=rk.filter(x=>x.r.level==='Critical').length;
+  $('#pillI').textContent=state.reports.filter(r=>r.status==='Open').length;
+  const sr=slaRisk(),crit=rk.filter(x=>x.r.level==='Critical');
+  $('#bellN').textContent=crit.length+sr.length;
+  $('#notif').innerHTML=`<h4>Alerts</h4>`+(crit.map(x=>`<div class="n" data-assess="${x.a.id}">🔴 <b>${esc(x.a.name)}</b> is Critical (${x.r.score})</div>`).join('')+sr.map(x=>`<div class="n" data-assess="${x.a.id}">⏱️ <b>${esc(x.a.name)}</b> – oldest open report is past its ${SLA[x.r.level]}-day target</div>`).join('')||'<div class="n">No alerts</div>');
+  fillSelects();
+}
+function fillSelects(){
+  const wards=[...new Set(state.assets.map(a=>a.ward))].sort();
+  const fw=$('#fWard'),cur0=fw.value;fw.innerHTML='<option value="">All wards</option>'+wards.map(w=>`<option ${w===cur0?'selected':''}>${esc(w)}</option>`).join('');
+  $('#wardList').innerHTML=wards.map(w=>`<option value="${esc(w)}">`).join('');
+}
+
+/* ============================ DASHBOARD ============================ */
+function renderDash(){
+  const rk=ranked(state.weights),act=rk.length,all=state.assets;
+  const crit=rk.filter(x=>x.r.level==='Critical'),high=rk.filter(x=>x.r.level==='High');
+  const openR=state.reports.filter(r=>r.status==='Open'||r.status==='Assigned').length;
+  const backlog=rk.reduce((s,x)=>s+x.a.cost,0);
+  const health=Math.round(all.reduce((s,a)=>s+a.condition,0)/all.length);
+  const unv=verifyTasks().length,sr=slaRisk();
+  $('#dashAlert').innerHTML=crit.length?`<div class="alert"><span style="font-size:22px">🚨</span><div><b>${crit.length} critical asset${crit.length>1?'s':''}</b> need immediate action${sr.length?` · <b>${sr.length}</b> with open reports past target response time`:''}.<br><small style="color:#6b2a2d">${crit.slice(0,3).map(x=>esc(x.a.name)).join(' · ')}</small></div><div style="flex:1"></div><button class="btn sm navy" data-go="queue">View pending tasks</button></div>`:'';
+  const K=(l,v,d,c='')=>`<div class="card kpi ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  $('#kpis').innerHTML=K('Total assets',all.length,'across 5 classes')+K('Critical / High',crit.length+' / '+high.length,'need action soon','red')+K('Open reports',openR,'awaiting verification','amb')+K('Pending verification',unv,'field inspections due','blu')+K('Repair backlog',inr(backlog),'active works estimate')+K('Network health',health+'%','avg condition rating');
+  const hr=Object.keys(TYPES).map(t=>{const l=all.filter(a=>a.type===t),v=Math.round(l.reduce((s,a)=>s+a.condition,0)/(l.length||1));return {label:TYPES[t].i+' '+TYPES[t].l.split(' ')[0],value:v,max:100,color:v<45?'var(--crit)':v<60?'var(--high)':'var(--teal)',text:v+'%'}});
+  $('#chHealth').innerHTML=hbars(hr);
+  const lv=['Critical','High','Medium','Low'].map(l=>({l,v:rk.filter(x=>x.r.level===l).length,c:LCOL[l]}));
+  $('#chDonut').innerHTML=donut(lv)+`<div class="legend">${lv.map(s=>`<div><i style="background:${s.c}"></i>${s.l}: <b>${s.v}</b></div>`).join('')}</div>`;
+  const months=[];for(let i=5;i>=0;i--){const d=new Date(NOW.getFullYear(),NOW.getMonth()-i,1);months.push({y:d.getFullYear(),m:d.getMonth(),l:d.toLocaleDateString('en-GB',{month:'short'})})}
+  $('#chTrend').innerHTML=vbars(months.map(m=>({l:m.l,v:state.reports.filter(r=>{const d=new Date(r.date);return d.getFullYear()===m.y&&d.getMonth()===m.m}).length})));
+  $('#topBody').innerHTML=rk.slice(0,6).map((x,i)=>`<tr><td><b>${i+1}</b></td><td class="nm"><b>${esc(x.a.name)}</b><small>${x.a.id} · ${esc(x.a.ward)}</small></td><td class="score">${x.r.score}</td><td>${lBadge(x.r.level)}</td><td>${inr(x.a.cost)}</td><td><div class="bar"><i style="width:${x.r.conf}%;background:var(--teal)"></i></div><small class="hint">${x.r.conf}% ${x.a.verified?'✓ verified':'unverified'}</small></td></tr>`).join('');
+  $('#feed').innerHTML=state.activity.slice(0,7).map(a=>`<div><span class="dot"></span><span>${esc(a.msg)}<small>${ago(a.t)}</small></span></div>`).join('');
+  renderMiniMap();renderAssignBox();
+}
+
+/* ============================ INFRASTRUCTURE ============================ */
+function renderInfra(){
+  const q=$('#fSearch').value.toLowerCase(),t=$('#fType').value,w=$('#fWard').value,l=$('#fLevel').value,s=$('#fStatus').value,so=$('#fSort').value;
+  let rows=state.assets.map(a=>({a,r:calc(a)})).filter(x=>(!q||(x.a.name+x.a.id+x.a.ward).toLowerCase().includes(q))&&(!t||x.a.type===t)&&(!w||x.a.ward===w)&&(!l||x.r.level===l)&&(!s||x.a.work===s));
+  const cmp={score:(x,y)=>y.r.score-x.r.score,condition:(x,y)=>x.a.condition-y.a.condition,age:(x,y)=>y.a.age-x.a.age,cost:(x,y)=>y.a.cost-x.a.cost,id:(x,y)=>x.a.id.localeCompare(y.a.id)}[so];
+  rows.sort(cmp);
+  $('#infraCount').textContent=rows.length+' of '+state.assets.length+' assets';
+  $('#infraBody').innerHTML=rows.length?rows.map(({a,r})=>`<tr><td class="nm"><b>${esc(a.name)}</b><small>${a.id}</small></td><td>${TYPES[a.type].i} ${TYPES[a.type].l}</td><td>${esc(a.ward)}</td><td><div class="bar"><i style="width:${a.condition}%;background:${a.condition<40?'var(--crit)':a.condition<60?'var(--high)':'var(--teal)'}"></i></div><small class="hint">${a.condition}/100</small></td><td>${a.age}/${a.life} y</td><td class="score">${r.score}</td><td>${lBadge(r.level)}</td><td>${wBadge(a.work)}</td><td>${a.verified?'✅':'<span class="tag">No</span>'}</td><td style="white-space:nowrap"><button class="btn sm ghost" data-assess="${a.id}">Check</button> <button class="btn sm ghost" data-act="edit-asset" data-id="${a.id}">Edit</button> <button class="btn sm danger" data-act="del-asset" data-id="${a.id}">✕</button></td></tr>`).join(''):`<tr><td colspan="10" class="empty">No assets match these filters.</td></tr>`;
+}
+function openAssetModal(id){
+  if(!guard('asset.write'))return;
+  const a=id?assetById(id):null;ui.editId=id||null;
+  $('#mTitle').textContent=a?'Edit asset '+a.id:'Add infrastructure asset';
+  const d=a||{name:'',type:'road',ward:'',condition:70,age:5,life:15,lastInspected:daysAgo(30),population:1000,criticality:3,hazard:2,cost:250000};
+  const f=$('#assetForm');
+  ['name','type','ward','condition','age','life','lastInspected','population','criticality','hazard','cost'].forEach(k=>f.elements[k].value=d[k]);
+  $('#assetModal').classList.add('open');
+}
+function saveAsset(e){
+  e.preventDefault();if(!guard('asset.write'))return;const f=e.target.elements,n=k=>parseFloat(f[k].value);
+  const name=f.name.value.trim(),ward=f.ward.value.trim();
+  if(!name||!ward){toast('Please enter an asset name and ward.');return}
+  if(isNaN(n('condition'))||n('condition')<0||n('condition')>100){toast('Condition must be between 0 and 100.');return}
+  if(!(n('life')>0)||n('age')<0||n('population')<0||n('cost')<0||isNaN(n('age'))||isNaN(n('population'))||isNaN(n('cost'))){toast('Please check the numeric fields.');return}
+  const data={name,ward,type:f.type.value,condition:n('condition'),age:n('age'),life:n('life'),lastInspected:f.lastInspected.value||daysAgo(0),population:n('population'),criticality:parseInt(f.criticality.value),hazard:parseInt(f.hazard.value),cost:n('cost')};
+  if(ui.editId){Object.assign(assetById(ui.editId),data);log('Asset '+ui.editId+' updated');toast('Asset updated – priorities recalculated.')}
+  else{const p=TYPES[data.type];const nums=state.assets.filter(a=>a.id.startsWith(p.p+'-')).map(a=>parseInt(a.id.split('-')[1]));const id=p.p+'-'+(Math.max(p.b,...nums)+1);state.assets.push({id,...data,verified:false,work:'None'});log('New asset added: '+id+' '+name);toast('Asset '+id+' added.')}
+  save();$('#assetModal').classList.remove('open');renderView();
+}
+
+/* ============================ REPORT ISSUE ============================ */
+function stBadge(s){const c={Open:'b-p',Assigned:'b-s',Verified:'b-d','Needs Repair':'b-High',Rejected:'b-n',Dismissed:'b-n',Resolved:'b-Low'}[s]||'b-n';return `<span class="badge ${c}">${esc(s)}</span>`}
+const CIT_TXT={Open:'Submitted – waiting for an inspector to be assigned',Assigned:'Inspector assigned – site visit pending',Verified:'Verified by the field inspector','Needs Repair':'Verified – repair needed',Rejected:'Closed – no defect found on site',Dismissed:'Closed by the administrator',Resolved:'Resolved – repair completed'};
+function citizenStatus(r){const a=assetById(r.assetId);let t=CIT_TXT[r.status]||r.status;if(a&&(r.status==='Verified'||r.status==='Needs Repair')&&a.work!=='None')t+=' · repair '+(a.work==='Completed'?'completed':a.work.toLowerCase());return t}
+function photoImg(id){return state.photos&&state.photos[id]?`<img class="pth" data-photo="${id}" src="${state.photos[id]}" alt="Site photo">`:''}
+function thumbs(ids,count){if(ids&&ids.length)return `<div class="pths">${ids.map(photoImg).join('')}</div>`;return count?`<small class="hint">${count} photo(s) on file</small>`:'<small class="hint">–</small>'}
+const trunc=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
+function compressImage(file){return new Promise((res,rej)=>{
+  if(!/^image\//.test(file.type)||file.size>15e6){rej(new Error('bad file'));return}
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const M=800,s=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.6))};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('bad image'))};img.src=url})}
+function addPhoto(dataUrl){const id='P-'+(++state.seq.photo);state.photos[id]=dataUrl;return id}
+function renderReportView(){
+  const u=cur();if(!u)return;const adm=u.role==='admin';
+  $('#rIntro').textContent=adm?'Log a defect on behalf of citizens or staff. Reports raise priority, but condition ratings only change after field verification.':'Report a problem with a road, drain, water pipe, streetlight or public building. Add photos and the exact location so the inspector can find it.';
+  const tsel=$('#rType');if(!tsel.options.length)tsel.innerHTML=Object.keys(TYPES).map(t=>`<option value="${t}">${TYPES[t].i} ${TYPES[t].l}</option>`).join('');
+  const sel=$('#rAsset'),c0=sel.value,ty=tsel.value||'road';
+  sel.innerHTML='<option value="">Select an asset…</option>'+state.assets.filter(a=>a.type===ty).map(a=>`<option value="${a.id}">${a.id} – ${esc(a.name)} (${esc(a.ward)})</option>`).join('')+'<option value="__new">＋ Not listed – add new asset</option>';
+  sel.value=c0;if(sel.value!==c0)sel.value='';
+  const nm=$('#rName');if(!nm.value||!adm)nm.value=u.name;nm.readOnly=!adm;
+  syncIssues();
+  const rr=$('#rResult');
+  if(rr.dataset.role!==u.role){rr.dataset.role=u.role;rr.innerHTML=adm?'<h3>Impact preview</h3><div class="sub">After you submit, you will see how the report changed the asset\'s priority.</div><div class="empty">No report submitted yet.</div>':'<h3>What happens next</h3><div class="sub">How your report is handled</div><div class="steps"><div class="arow">1️⃣ <span>An administrator reviews your report and assigns a Field Inspector.</span></div><div class="arow">2️⃣ <span>The inspector visits the site, takes photos and verifies the problem.</span></div><div class="arow">3️⃣ <span>If confirmed, a repair is scheduled. Follow every step under “My submitted reports”.</span></div></div>'}
+  if(adm){
+    $('#rListTitle').textContent='Latest reports';$('#rListSub').textContent='Most recent submissions';
+    $('#rList').innerHTML=state.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,6).map(r=>`<div style="padding:9px 0;border-bottom:1px solid #edf1f6"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;font-size:13px">${esc(r.issue)} · ${esc(r.assetId)}</b>${stBadge(r.status)}</div><small class="hint">${esc(nameOf(r.assetId))} · sev ${r.severity} · ${r.photos} photo(s) · ${fmtD(r.date)}</small></div>`).join('');
+  }else{
+    const mine=state.reports.filter(r=>r.reporterEmail===u.email).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+    $('#rListTitle').textContent='My submitted reports';$('#rListSub').textContent=mine.length+' report'+(mine.length===1?'':'s')+' · only you can see these';
+    $('#rList').innerHTML=mine.length?mine.map(r=>`<div style="padding:10px 0;border-bottom:1px solid #edf1f6"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;font-size:13px">${r.id} · ${esc(r.issue)}</b>${stBadge(r.status)}</div><small class="hint">${esc(nameOf(r.assetId))}${r.location?' · '+esc(r.location):''} · ${fmtD(r.date)}</small><div style="font-size:13px;margin-top:3px">${esc(citizenStatus(r))}</div>${thumbs(r.photoIds,r.photoIds&&r.photoIds.length?0:r.photos)}</div>`).join(''):'<div class="empty">You have not submitted any reports yet.</div>';
+  }
+}
+function syncIssues(){
+  const v=$('#rAsset').value;const isNew=v==='__new';$('#newAssetBox').style.display=isNew?'block':'none';
+  const type=isNew?$('#rType').value:(assetById(v)||{}).type||$('#rType').value||'road';
+  const c0=$('#rIssue').value;$('#rIssue').innerHTML=ISSUES[type].map(i=>`<option>${i}</option>`).join('')+'<option>Other</option>';
+  if([...$('#rIssue').options].some(o=>o.value===c0))$('#rIssue').value=c0;
+}
+async function submitReport(){
+  if(ui.busy)return;const u=cur();if(!u||!guard('report.create'))return;
+  const v=$('#rAsset').value,name=$('#rName').value.trim(),desc=$('#rDesc').value.trim(),loc=$('#rLoc').value.trim();
+  if(!v){toast('Please choose the affected asset.');return}
+  if(!name){toast('Please enter your name.');return}
+  if(!loc){toast('Please add the location or landmark.');return}
+  if(desc.length<10){toast('Please describe the problem (at least 10 characters).');return}
+  let nn='',nw='';
+  if(v==='__new'){nn=$('#rNewName').value.trim();nw=$('#rNewWard').value.trim();if(!nn||!nw){toast('Please name the new asset and its ward.');return}}
+  const files=[...$('#rPhotos').files].slice(0,4);
+  ui.busy=true;
+  let data;try{data=await Promise.all(files.map(compressImage))}catch(err){ui.busy=false;toast('One of the photos could not be read. Please use JPG or PNG images.');return}
+  let asset,before=null,after=null,rep;
+  const ok=commit(()=>{
+    if(v==='__new'){const type=$('#rType').value,p=TYPES[type],nums=state.assets.filter(a=>a.id.startsWith(p.p+'-')).map(a=>parseInt(a.id.split('-')[1]));
+      asset={id:p.p+'-'+(Math.max(p.b,...nums)+1),name:nn,type,ward:nw,condition:65,age:10,life:20,lastInspected:daysAgo(365),population:2000,criticality:3,hazard:2,cost:300000,verified:false,work:'None'};
+      state.assets.push(asset);log('New asset created from report: '+asset.id)}
+    else{asset=assetById(v);before=calc(asset)}
+    const ids=data.map(addPhoto),sev=parseInt(document.querySelector('input[name=sev]:checked').value);
+    rep={id:'R-'+(++state.seq.report),assetId:asset.id,issue:$('#rIssue').value,severity:sev,date:daysAgo(0),photos:ids.length,photoIds:ids,reporter:name,reporterEmail:u.email,desc,location:loc,status:'Open',assignedTo:'',hazards:$$('#rHaz input:checked').map(i=>i.value),gps:$('#rGps').value.trim()};
+    state.reports.push(rep);after=calc(asset);
+    log(`Report ${rep.id} logged: ${rep.issue} at ${asset.id} (severity ${sev})`);
+  });
+  ui.busy=false;if(!ok)return;
+  const rr=$('#rResult');
+  if(u.role==='admin'){
+    const d=before?Math.round((after.score-before.score)*10)/10:null;
+    rr.innerHTML=`<h3>✅ Report ${rep.id} submitted</h3><div class="sub">${esc(asset.name)}</div>
+      <div class="flex" style="justify-content:space-around;margin:10px 0"><div style="text-align:center"><div class="hint">Before</div><div class="score" style="font-size:28px">${before?before.score:'new'}</div>${before?lBadge(before.level):''}</div><div style="font-size:26px">→</div><div style="text-align:center"><div class="hint">After</div><div class="score" style="font-size:28px">${after.score}</div>${lBadge(after.level)}</div></div>
+      <div class="callout ${d!==null&&d>=5?'warn':''}">${d===null?'New asset added with default values.':'Priority '+(d>0?'rose by '+d:'did not change')+' points.'} Evidence confidence: <b>${after.conf}%</b>. The condition rating stays unchanged until an inspector verifies it.</div>
+      <div class="mact" style="justify-content:flex-start"><button class="btn sm" data-go="issues">Assign an inspector</button><button class="btn sm ghost" data-assess="${asset.id}">Check importance</button></div>`;
+  }else{
+    rr.innerHTML=`<h3>✅ Report ${rep.id} submitted</h3><div class="sub">${esc(asset.name)} · ${esc(rep.location)}</div><div class="callout">Thank you. Your report is now <b>Submitted</b>. An administrator will assign a Field Inspector, who will visit the site and verify it. Follow the progress under “My submitted reports”.</div>`;
+  }
+  $('#reportForm').reset();$('#rThumbs').innerHTML='';
+  toast('Report submitted.');renderView();
+}
+
+/* ============================ ASSESSMENT ============================ */
+function renderAssess(){
+  const rk=ranked(state.weights);
+  if(!ui.assessId||!assetById(ui.assessId))ui.assessId=rk.length?rk[0].a.id:null;
+  const sel=$('#aSel');sel.innerHTML=state.assets.map(a=>`<option value="${a.id}">${a.id} – ${esc(a.name)}</option>`).join('');sel.value=ui.assessId;
+  const a=assetById(ui.assessId);if(!a){$('#assessBody').innerHTML='<div class="card empty">No assets.</div>';return}
+  const r=calc(a),C=2*Math.PI*70;
+  const contrib=Object.keys(r.c).map(k=>({k,pts:r.c[k]*r.w[k],val:r.c[k],w:r.w[k]})).sort((x,y)=>y.pts-x.pts);
+  const rankPos=rk.findIndex(x=>x.a.id===a.id)+1;
+  const adj=Math.round((r.score-r.raw)*10)/10;
+  $('#assessBody').innerHTML=`<div class="grid g12">
+   <div class="card"><div class="gauge"><svg width="170" height="170" viewBox="0 0 170 170"><circle cx="85" cy="85" r="70" fill="none" stroke="#e8eef5" stroke-width="14"/><circle cx="85" cy="85" r="70" fill="none" stroke="${LCOL[r.level]}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C*r.score/100} ${C}"/></svg><div class="gv"><b>${r.score}</b><span>priority score</span></div></div>
+    <div style="text-align:center;margin:12px 0">${lBadge(r.level)} <span class="tag">${rankPos?'Rank #'+rankPos+' in pending tasks':'Completed'}</span></div>
+    <h3 style="text-align:center">${esc(a.name)}</h3><div class="sub" style="text-align:center">${a.id} · ${TYPES[a.type].l} · ${esc(a.ward)}</div>
+    <table><tbody><tr><td>Condition</td><td><b>${a.condition}/100</b></td></tr><tr><td>Age / design life</td><td><b>${a.age} / ${a.life} y</b></td></tr><tr><td>Last inspected</td><td><b>${fmtD(a.lastInspected)}</b> (${daysSince(a.lastInspected)} d ago)</td></tr><tr><td>People served</td><td><b>${a.population.toLocaleString('en-IN')}</b></td></tr><tr><td>Est. repair cost</td><td><b>${inr(a.cost)}</b></td></tr><tr><td>Work status</td><td>${wBadge(a.work)}</td></tr></tbody></table>
+   </div>
+   <div>
+    <div class="card"><h3>Score breakdown</h3><div class="sub">Factor value (0–100) × weight = points contributed</div>
+     ${contrib.map(x=>`<div class="comp"><div><b>${W_LABELS[x.k]}</b><br><small>${W_DESC[x.k]}</small></div><div><div class="bar"><i style="width:${x.val}%;background:var(--teal)"></i></div><small>${Math.round(x.val)}/100 × ${(x.w*100).toFixed(0)}% weight</small></div><div class="score" style="text-align:right">+${x.pts.toFixed(1)}</div></div>`).join('')}
+     <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+     <div class="comp"><div><b>Raw score</b></div><div></div><div class="score" style="text-align:right">${r.raw}</div></div>
+     <div class="comp"><div><b>Evidence confidence</b><br><small>${a.verified?'Field-verified ✓':'Not field-verified'} · ${r.reps.length} active report(s)</small></div><div><div class="bar"><i style="width:${r.conf}%;background:${r.conf>=70?'var(--ok)':'var(--high)'}"></i></div><small>${r.conf}% → multiplier ×${(0.8+0.2*r.conf/100).toFixed(2)}</small></div><div class="score" style="text-align:right">${adj>=0?'+':''}${adj}</div></div>
+     <div class="comp"><div><b>Final priority score</b></div><div></div><div class="score" style="text-align:right;font-size:20px;color:var(--teal-d)">${r.score}</div></div>
+    </div>
+    <div class="grid g2 mt">
+     <div class="card"><h3>Why this score?</h3><div class="sub">Plain-language explanation</div><p style="font-size:13.5px">Biggest drivers: <b>${W_LABELS[contrib[0].k]}</b> and <b>${W_LABELS[contrib[1].k]}</b>. ${r.flags.length?`Reports flag: <b>${r.flags.join(', ')}</b>. `:''}${a.verified?'Condition data has been confirmed in the field.':'<b>Condition has not been confirmed in the field</b> – the score is discounted slightly until verified.'}</p></div>
+     <div class="card"><h3>Recommended action</h3><div class="sub">Target date: <b>${fmtD(targetDate(a,r))}</b> (${SLA[r.level]} days)</div><div class="callout ${r.level==='Critical'?'red':r.level==='High'?'warn':''}">${PREFIX[r.level]}${ACTION[a.type]}</div></div>
+    </div>
+    <div class="card mt"><h3>Evidence on file</h3><div class="sub">${r.reps.length} active report(s)</div>${r.reps.length?r.reps.map(x=>`<div style="padding:8px 0;border-bottom:1px solid #edf1f6;font-size:13.5px"><b>${esc(x.issue)}</b> · severity ${x.severity} · ${x.photos} photo(s) · ${fmtD(x.date)} · <span class="badge ${x.status==='Verified'?'b-d':'b-p'}">${x.status}</span><br><span style="color:var(--muted)">${esc(x.desc)} — ${esc(x.reporter)}</span>${thumbs(x.photoIds)}</div>`).join(''):'<div class="empty">No active reports.</div>'}
+     <div class="mact" style="justify-content:flex-start"><button class="btn" data-verify="${a.id}">✅ Verify now</button><button class="btn navy" data-act="advance" data-id="${a.id}" ${a.work==='Completed'?'disabled':''}>${a.work==='None'?'Add to schedule':a.work==='Scheduled'?'Start work':a.work==='In Progress'?'Mark complete':'Completed'}</button><button class="btn ghost" data-go="queue">Open pending tasks</button></div></div>
+   </div></div>`;
+}
+
+/* ============================ QUEUE ============================ */
+function advance(id){
+  if(!guard('work.advance'))return;
+  const a=assetById(id);if(!a)return;
+  if(a.work==='None'){a.work='Scheduled';log(a.id+' scheduled for maintenance')}
+  else if(a.work==='Scheduled'){a.work='In Progress';log(a.id+' repair started')}
+  else if(a.work==='In Progress'){a.work='Completed';a.condition=92;a.hazard=1;a.lastInspected=daysAgo(0);a.age=Math.min(a.age,Math.round(a.age*.5));state.reports.forEach(r=>{if(r.assetId===id&&ACTIVE.includes(r.status))r.status='Resolved'});log(a.id+' repair completed – reports resolved');toast(a.name+' completed. Condition reset to 92.')}
+  save();renderView();
+}
+function renderQueue(){
+  const budget=qBud();
+  let list=ranked(state.weights,qSc());const left=allocate(list,budget);
+  const fundedCost=budget-left,fundedN=list.filter(x=>x.funded).length;
+  const total=list.reduce((s,x)=>s+x.a.cost,0);
+  $('#qBudgetTxt').textContent='Total active backlog: '+inr(total);
+  $('#qFund').innerHTML=`<label class="f">Funding coverage</label><div class="score" style="font-size:24px">${fundedN} of ${list.length} <span style="font-size:13px;color:var(--muted)">works funded</span></div><div class="prog"><i style="width:${budget?Math.min(100,fundedCost/budget*100):0}%"></i></div><div class="hint">${inr(fundedCost)} committed · ${inr(left)} remaining</div>`;
+  const t=$('#qType').value,l=$('#qLevel').value,fo=$('#qFundOnly').checked;
+  const rows=list.map((x,i)=>({...x,rank:i+1})).filter(x=>(!t||x.a.type===t)&&(!l||x.r.level===l)&&(!fo||x.funded));
+  $('#qBody').innerHTML=rows.length?rows.map(x=>`<tr><td><b>${x.rank}</b></td><td class="nm"><b>${esc(x.a.name)}</b><small>${x.a.id} · ${esc(x.a.ward)}</small></td><td>${TYPES[x.a.type].i}</td><td class="score">${x.r.score}</td><td>${lBadge(x.r.level)}</td><td>${fmtD(targetDate(x.a,x.r))}</td><td>${inr(x.a.cost)}</td><td>${x.funded?'<span class="badge b-d">Funded</span>':'<span class="badge b-n">Deferred</span>'}</td><td>${wBadge(x.a.work)}</td><td style="white-space:nowrap"><button class="btn sm" data-act="advance" data-id="${x.a.id}">${x.a.work==='None'?'Schedule':x.a.work==='Scheduled'?'Start':'Complete'}</button> <button class="btn sm ghost" data-assess="${x.a.id}">Why?</button></td></tr>`).join(''):'<tr><td colspan="10" class="empty">Nothing matches.</td></tr>';
+}
+
+/* ============================ WARD LAYOUT (used by the dashboard map) ============================ */
+const qSc=()=>({season:$('#qSeason').value,growth:0,evidence:true,boost:false});
+const qBud=()=>Math.max(0,parseFloat($('#qBudget').value)||0);
+const WARD_MAP={
+ '1':{n:'Ward 1 – North',p:'28,28 292,28 298,170 256,169 28,168',b:[44,70,236,88]},
+ '8':{n:'Ward 8 – Hillcrest',p:'292,28 545,28 540,174 298,170',b:[310,70,222,88]},
+ '7':{n:'Ward 7 – Lakeside',p:'545,28 772,28 772,196 540,174',b:[560,70,196,100]},
+ '2':{n:'Ward 2 – Riverside',p:'28,168 256,169 256,340 28,340',b:[44,210,196,120]},
+ '3':{n:'Ward 3 – Central',p:'256,169 298,170 540,174 524,338 256,340',b:[274,210,236,116]},
+ '5':{n:'Ward 5 – Old Market',p:'540,174 772,196 772,336 524,338',b:[556,220,200,104]},
+ '11':{n:'Ward 11 – Green Park',p:'28,340 256,340 330,492 28,492',b:[44,382,200,100]},
+ '9':{n:'Ward 9 – Industrial',p:'256,340 524,338 772,336 772,492 330,492',b:[350,380,400,100]},
+ 'x':{n:'Other areas',p:'28,500 772,500 772,578 28,578',b:[44,540,712,30]}
+};
+const wardKey=w=>{const m=String(w).match(/\d+/);return m&&WARD_MAP[m[0]]?m[0]:'x'};
+/* ============================ FIELD VERIFICATION ============================ */
+const COND={'Good':85,'Fair':65,'Poor':45,'Very poor':25,'Dangerous':10};
+const condLabel=v=>v>=80?'Good':v>=60?'Fair':v>=40?'Poor':v>=20?'Very poor':'Dangerous';
+function verifyTasks(){
+  const u=cur();if(!u)return [];
+  const out=[];
+  state.reports.forEach(r=>{
+    if(!(r.status==='Assigned'||(u.role==='admin'&&r.status==='Open')))return;
+    if(u.role==='inspector'&&r.assignedTo!==u.email)return;
+    const a=assetById(r.assetId);if(a)out.push({key:'R:'+r.id,a,r,res:calc(a)});
+  });
+  if(u.role==='admin'){
+    const has=new Set(out.map(t=>t.a.id));
+    ranked(state.weights).filter(x=>!x.a.verified&&x.r.reps.length===0&&x.r.score>=50&&!has.has(x.a.id)).forEach(x=>out.push({key:'A:'+x.a.id,a:x.a,r:null,res:x.r}));
+  }
+  return out.sort((p,q)=>q.res.score-p.res.score);
+}
+function taskByKey(key){
+  const u=cur();if(!u||!key)return null;
+  const t=key.slice(0,1),id=key.slice(2);
+  if(t==='R'){
+    const r=state.reports.find(x=>x.id===id),a=r&&assetById(r.assetId);if(!r||!a)return null;
+    if(!(r.status==='Assigned'||(u.role==='admin'&&r.status==='Open')))return null;
+    if(u.role==='inspector'&&r.assignedTo!==u.email)return null;
+    return {key,a,r,res:calc(a)};
+  }
+  if(t==='A'&&u.role==='admin'){const a=assetById(id);return a?{key,a,r:null,res:calc(a)}:null}
+  return null;
+}
+function normVerifyKey(x){if(/^[RA]:/.test(x))return x;const r=state.reports.find(q=>q.assetId===x&&(q.status==='Assigned'||q.status==='Open'));return r?'R:'+r.id:'A:'+x}
+function clearVFiles(){ui.vFiles.forEach(f=>{try{URL.revokeObjectURL(f.url)}catch(e){}});ui.vFiles=[]}
+function renderVerify(keep){
+  const u=cur();if(!u)return;const adm=u.role==='admin',tasks=verifyTasks();
+  $('#vIntro').textContent=adm?'Inspectors confirm, adjust or reject reported defects on site and upload photo proof. As Admin you can also verify any open task directly.':'Your assigned inspection tasks. Visit the site, upload your own photos, record the condition and submit your verification.';
+  $('#vTaskTitle').textContent=adm?'All verification tasks':'My assigned tasks';
+  $('#vTaskSub').textContent=adm?'Open and assigned reports, plus unverified high-score assets':'Reports the administrator has assigned to you';
+  $('#vLogTitle').textContent=adm?'Verification log':'My verification history';
+  if(!taskByKey(ui.verifyKey))ui.verifyKey=tasks.length?tasks[0].key:null;
+  $('#vTasks').innerHTML=tasks.length?tasks.map(t=>`<div class="task ${ui.verifyKey===t.key?'sel':''}" data-verify="${t.key}"><div class="nm"><b>${esc(t.a.name)}</b><small>${t.r?t.r.id+' · '+esc(t.r.issue):'Direct inspection'} · ${esc(t.a.ward)}${t.r&&t.r.assignedTo?' · '+esc(userName(t.r.assignedTo)):(adm&&t.r?' · unassigned':'')}</small></div>${lBadge(t.res.level)}</div>`).join(''):`<div class="empty">${adm?'Nothing is waiting for verification.':'🎉 No tasks are assigned to you right now.'}</div>`;
+  if(ui.vFormKey!==ui.verifyKey){clearVFiles();ui.vFormKey=ui.verifyKey}
+  const t=taskByKey(ui.verifyKey);
+  if(keep&&t&&$('#verifyForm')&&ui.vShown===ui.verifyKey){/* keep what the inspector is typing */}
+  else if(t){
+    ui.vShown=ui.verifyKey;
+    const r=t.r,a=t.a,res=t.res;
+    $('#vForm').innerHTML=`<h3>Inspection form</h3><div class="sub">${r?'Report '+r.id+' · ':'Direct asset inspection · '}${esc(a.name)} (${a.id})</div>
+     <div id="verifyForm"><div class="fg">
+      <div class="full callout"><b>${esc(a.name)}</b> · ${TYPES[a.type].l} · ${esc(a.ward)}${r&&r.location?' · '+esc(r.location):''}<br>Recorded condition <b>${a.condition}/100</b> · current score <b>${res.score}</b> (${res.level})${r?`<br><small>“${esc(r.issue)}: ${esc(r.desc)}” — ${esc(r.reporter)}, ${fmtD(r.date)}, severity ${r.severity}</small>${thumbs(r.photoIds)}`:''}</div>
+      <div><label class="f">Inspector</label><input class="in" value="${esc(u.name)}" readonly></div>
+      <div><label class="f" for="vDate">Inspection date *</label><input class="in" type="date" id="vDate" value="${daysAgo(0)}" max="${daysAgo(0)}"></div>
+      <div><label class="f" for="vCondSel">Asset condition *</label><select class="in" id="vCondSel">${Object.keys(COND).map(k=>`<option value="${COND[k]}" ${k===condLabel(a.condition)?'selected':''}>${k} (about ${COND[k]}/100)</option>`).join('')}</select></div>
+      <div><label class="f" for="vSev">Issue severity (1–5) *</label><select class="in" id="vSev">${[1,2,3,4,5].map(n=>`<option ${n===(r?r.severity:a.hazard)?'selected':''}>${n}</option>`).join('')}</select></div>
+      <div class="full"><label class="f" for="vStatus">Verification status *</label><select class="in" id="vStatus"><option>Verified</option><option>Needs Repair</option><option>Rejected</option></select><div class="hint">Verified = problem confirmed · Needs Repair = confirmed and repair is required · Rejected = no defect found</div></div>
+      <div class="full"><label class="f" for="vNotes">Inspection remarks *</label><textarea class="in" id="vNotes" placeholder="What did you find on site? Measurements, extent of damage, safety actions taken…"></textarea></div>
+      <div class="full"><label class="f">Site photos * (at least 1, up to 6)</label><label class="btn ghost" for="vPhotos" style="cursor:pointer">📷 Upload Photos</label><input type="file" id="vPhotos" accept="image/*" multiple style="display:none"><div class="pths" id="vThumbs"></div><div class="hint">Photos are saved with this ${r?'report':'asset'} so the Admin can review them later.</div></div>
+      <div class="full" id="vPrev"></div>
+     </div><div class="mact" style="justify-content:flex-start"><button class="btn" type="button" id="vSubmit">Submit Verification</button></div></div>`;
+    renderVThumbs();previewVerify();
+  }else{ui.vShown=null;$('#vForm').innerHTML=`<h3>Inspection form</h3><div class="empty">${adm?'Select a task to start an inspection.':'Select an assigned task to start.'}</div>`}
+  const vs=state.verifications.filter(v=>adm||v.inspectorEmail===u.email).slice().reverse();
+  $('#vLog').innerHTML=vs.length?vs.map(v=>`<tr><td>${fmtD(v.date)}</td><td class="nm"><b>${esc(nameOf(v.assetId))}</b><small>${v.assetId}${v.reportId?' · '+v.reportId:''}</small></td><td>${esc(v.inspector)}</td><td>${stBadge(v.status||({Confirmed:'Verified',Adjusted:'Needs Repair'}[v.outcome])||v.outcome)}</td><td>${v.condBefore} → <b>${v.condAfter}</b></td><td>${v.scoreBefore} → <b>${v.scoreAfter}</b></td><td>${thumbs(v.photoIds)}</td><td style="max-width:220px"><small>${esc(trunc(v.notes,110))}</small></td></tr>`).join(''):'<tr><td colspan="8" class="empty">No verifications yet.</td></tr>';
+}
+function renderVThumbs(){const el=$('#vThumbs');if(el)el.innerHTML=ui.vFiles.map((x,i)=>`<span class="pvx"><img class="pth" src="${x.url}" alt="Selected photo ${i+1}"><button type="button" data-vrm="${i}" aria-label="Remove photo ${i+1}">×</button></span>`).join('')}
+function addVFiles(fs){for(const f of fs){if(ui.vFiles.length>=6){toast('Maximum 6 photos.');break}if(!/^image\//.test(f.type)){toast(f.name+' is not an image.');continue}ui.vFiles.push({file:f,url:URL.createObjectURL(f)})}renderVThumbs()}
+function projected(t,cond,sev,st){
+  const r=t.r,old=r?{s:r.status,v:r.severity}:null;
+  const tmp={...t.a,condition:cond,hazard:st==='Rejected'?t.a.hazard:sev,verified:true,lastInspected:daysAgo(0)};
+  if(r){r.status=st;r.severity=sev}
+  const n=calc(tmp);
+  if(r){r.status=old.s;r.severity=old.v}
+  return n;
+}
+function previewVerify(){
+  const t=taskByKey(ui.verifyKey);if(!t||!$('#vCondSel'))return;
+  const n=projected(t,parseInt($('#vCondSel').value),parseInt($('#vSev').value),$('#vStatus').value),b=t.res;
+  $('#vPrev').innerHTML=`<div class="callout ${n.score>b.score?'warn':''}">Projected effect once submitted: score <b>${b.score}</b> → <b>${n.score}</b> (${n.level}), confidence <b>${b.conf}%</b> → <b>${n.conf}%</b>.</div>`;
+}
+async function submitVerify(){
+  if(ui.busy)return;const u=cur();if(!u||!guard('verify.submit'))return;
+  const t=taskByKey(ui.verifyKey);
+  if(!t){toast('This task is not available to you.');return}
+  const date=$('#vDate').value,notes=$('#vNotes').value.trim();
+  if(!date||date>daysAgo(0)){toast('Please choose a valid inspection date (not in the future).');return}
+  if(notes.length<10){toast('Please add inspection remarks (at least 10 characters).');return}
+  if(!ui.vFiles.length){toast('Please upload at least one site photo as proof.');return}
+  const cond=parseInt($('#vCondSel').value),sev=parseInt($('#vSev').value),st=$('#vStatus').value;
+  ui.busy=true;
+  let data;try{data=await Promise.all(ui.vFiles.map(f=>compressImage(f.file)))}catch(err){ui.busy=false;toast('One of the photos could not be read. Please use JPG or PNG images.');return}
+  let a,r,before,after,cb;
+  const ok=commit(()=>{
+    const t2=taskByKey(ui.verifyKey);if(!t2)throw new Error('stale');
+    a=assetById(t2.a.id);r=t2.r?state.reports.find(x=>x.id===t2.r.id):null;
+    before=calc(a);cb=a.condition;
+    const ids=data.map(addPhoto);
+    a.condition=cond;if(st!=='Rejected')a.hazard=sev;a.verified=true;a.lastInspected=date;
+    if(r){r.severity=sev;r.status=st;r.verifiedBy=u.email;r.verifiedOn=date;if(!r.assignedTo)r.assignedTo=u.email}
+    after=calc(a);
+    state.verifications.push({id:'V-'+(++state.seq.ver),assetId:a.id,reportId:r?r.id:'',inspector:u.name,inspectorEmail:u.email,date,status:st,outcome:st,condBefore:cb,condAfter:cond,severity:sev,scoreBefore:before.score,scoreAfter:after.score,notes,photoIds:ids});
+    log(`Verification: ${a.id} ${st.toLowerCase()} by ${u.name} (score ${before.score} → ${after.score})`);
+  });
+  ui.busy=false;if(!ok)return;
+  clearVFiles();ui.verifyKey=null;ui.vFormKey=null;
+  toast(`${a.id} ${st.toLowerCase()}: score ${before.score} → ${after.score}, confidence ${after.conf}%.`);renderView();
+}
+
+/* ============================ REPORTED ISSUES (admin) ============================ */
+function assignCtl(r){
+  const ins=state.users.filter(u=>u.role==='inspector'&&u.active);
+  if(!ins.length)return '<small class="hint">No active inspector – add one under Users.</small>';
+  return `<span class="asg"><select class="in" style="width:auto;min-width:150px;padding:5px 8px" aria-label="Inspector">${ins.map(u=>`<option value="${esc(u.email)}" ${u.email===r.assignedTo?'selected':''}>${esc(u.name)}</option>`).join('')}</select><button type="button" class="btn sm" data-act="assign" data-id="${r.id}">${r.assignedTo?'Reassign':'Assign'}</button></span>`;
+}
+function assignReport(id,email){
+  if(!guard('report.assign'))return;
+  const r=state.reports.find(x=>x.id===id),u=userByEmail(email);
+  if(!r||!u||u.role!=='inspector'||!u.active){toast('Please choose an active Field Inspector.');return}
+  if(r.status!=='Open'&&r.status!=='Assigned'){toast('Only open or assigned reports can be (re)assigned.');return}
+  if(!commit(()=>{r.assignedTo=u.email;r.assignedAt=daysAgo(0);r.status='Assigned';log(`Report ${r.id} assigned to ${u.name}`)}))return;
+  toast(`${r.id} assigned to ${u.name}.`);renderView();
+}
+function renderIssues(){
+  const q=$('#iSearch').value.toLowerCase(),st=$('#iStatus').value,ins=$('#iInsp').value;
+  const isel=$('#iInsp'),c0=isel.value;isel.innerHTML='<option value="">All inspectors</option>'+state.users.filter(u=>u.role==='inspector').map(u=>`<option value="${esc(u.email)}">${esc(u.name)}</option>`).join('');isel.value=c0;
+  const rows=state.reports.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).filter(r=>(!st||r.status===st)&&(!ins||r.assignedTo===ins)&&(!q||(r.id+r.issue+r.desc+nameOf(r.assetId)+r.reporter).toLowerCase().includes(q)));
+  $('#iCount').textContent=rows.length+' of '+state.reports.length+' reports';
+  $('#iBody').innerHTML=rows.length?rows.map(r=>{const a=assetById(r.assetId),open=r.status==='Open'||r.status==='Assigned';
+    return `<tr><td><b>${r.id}</b><br><small class="hint">${fmtD(r.date)}</small></td><td class="nm"><b>${esc(nameOf(r.assetId))}</b><small>${r.assetId}${a?' · '+esc(a.ward):''}${r.location?' · '+esc(r.location):''}</small></td><td>${esc(r.issue)}<br><small class="hint">${esc(trunc(r.desc,70))}</small></td><td>${r.severity}</td><td>${esc(r.reporter)}</td><td>${thumbs(r.photoIds,r.photos)}</td><td>${stBadge(r.status)}</td><td>${r.assignedTo?esc(userName(r.assignedTo)):'<small class="hint">unassigned</small>'}</td><td style="white-space:nowrap">${open?assignCtl(r)+' ':''}<button type="button" class="btn sm ghost" data-issue="${r.id}">View</button>${open?` <button type="button" class="btn sm danger" data-act="dismiss" data-id="${r.id}">Dismiss</button>`:''}</td></tr>`}).join(''):'<tr><td colspan="9" class="empty">No reports match.</td></tr>';
+}
+function openIssue(id){
+  if(!guard('report.assign'))return;
+  const r=state.reports.find(x=>x.id===id);if(!r)return;
+  const a=assetById(r.assetId),vs=state.verifications.filter(v=>v.reportId===id);
+  $('#issueBody').innerHTML=`<h3>${r.id} · ${esc(r.issue)}</h3>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${stBadge(r.status)}${a?lBadge(calc(a).level):''}</div>
+   <table><tbody><tr><td>Asset</td><td><b>${esc(nameOf(r.assetId))}</b> (${r.assetId})</td></tr><tr><td>Area</td><td>${a?esc(a.ward):'–'}</td></tr><tr><td>Location / landmark</td><td>${esc(r.location||'–')}</td></tr><tr><td>Reported by</td><td>${esc(r.reporter)}${r.reporterEmail?' ('+esc(r.reporterEmail)+')':''} on ${fmtD(r.date)}</td></tr><tr><td>Severity</td><td><b>${r.severity}</b> / 5</td></tr><tr><td>Risk factors</td><td>${(r.hazards||[]).length?esc(r.hazards.join(', ')):'–'}</td></tr><tr><td>Assigned to</td><td>${r.assignedTo?esc(userName(r.assignedTo)):'not assigned'}</td></tr></tbody></table>
+   <p style="margin:10px 0;font-size:13.5px">${esc(r.desc)}</p>
+   <h3 style="font-size:14px;margin:12px 0 4px">Reporter photos</h3>${thumbs(r.photoIds,r.photos)}
+   <h3 style="font-size:14px;margin:16px 0 6px">Field verification</h3>
+   ${vs.length?vs.map(v=>`<div class="callout" style="margin-bottom:8px"><b>${stBadge(v.status||v.outcome)}</b> by ${esc(v.inspector)} on ${fmtD(v.date)} · condition ${v.condBefore} → <b>${v.condAfter}</b> · score ${v.scoreBefore} → <b>${v.scoreAfter}</b>${v.severity?' · severity '+v.severity:''}<br>${esc(v.notes)}${thumbs(v.photoIds)}</div>`).join(''):'<div class="callout warn">Not yet verified in the field.</div>'}
+   <div class="mact"><button type="button" class="btn ghost" data-act="close-modal">Close</button></div>`;
+  $('#issueModal').classList.add('open');
+}
+function openPhoto(id){const s=state.photos&&state.photos[id];if(!s)return;$('#photoBig').src=s;$('#photoModal').classList.add('open')}
+
+/* ============================ USER MANAGEMENT (admin) ============================ */
+function uMsg(m,ok){const e=$('#uMsg');e.textContent=m;e.classList.toggle('show',!!m);e.classList.toggle('ok',!!ok)}
+function renderUsers(){
+  $('#uBody').innerHTML=state.users.map(u=>{
+    const act=u.role==='reporter'?state.reports.filter(r=>r.reporterEmail===u.email).length+' report(s)':u.role==='inspector'?state.reports.filter(r=>r.assignedTo===u.email&&r.status==='Assigned').length+' open task(s)':'–';
+    const adm=u.role==='admin',me=cur()&&cur().id===u.id;
+    return `<tr><td><b>${esc(u.name)}</b>${me?' <span class="tag">you</span>':''}</td><td>${esc(u.email)}</td><td>${ROLE_LABEL[u.role]}</td><td>${u.active?'<span class="badge b-d">Active</span>':'<span class="badge b-n">Disabled</span>'}</td><td>${act}</td><td style="white-space:nowrap">${adm?'<small class="hint">–</small>':`<button type="button" class="btn sm ghost" data-act="user-toggle" data-id="${u.id}">${u.active?'Disable':'Enable'}</button> <button type="button" class="btn sm ghost" data-act="user-reset" data-id="${u.id}">Reset password</button> <button type="button" class="btn sm danger" data-act="user-del" data-id="${u.id}">✕</button>`}</td></tr>`}).join('');
+}
+function createUser(){
+  if(!guard('user.manage'))return;
+  const name=$('#uName').value.trim(),email=$('#uEmail').value.trim().toLowerCase(),role=$('#uRole').value,pw=$('#uPass').value;
+  if(name.length<2){uMsg('Please enter the full name.');return}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){uMsg('Please enter a valid email address.');return}
+  if(!['inspector','reporter'].includes(role)){uMsg('Choose Field Inspector or Reporter.');return}
+  if(!strongPw(pw)){uMsg('Temporary password needs 8+ characters with letters and numbers.');return}
+  if(userByEmail(email)){uMsg('An account with this email already exists.');return}
+  if(!commit(()=>{state.users.push(mkUser('U-'+(++state.seq.user),email,name,role,pw));log(`${ROLE_LABEL[role]} account created: ${name}`)}))return;
+  ['#uName','#uEmail','#uPass'].forEach(s=>$(s).value='');uMsg(`Account created for ${name}. Share the temporary password with them securely.`,true);toast('Account created.');renderUsers();
+}
+function userAction(kind,id){
+  if(!guard('user.manage'))return;
+  const u=userById(id);if(!u||u.role==='admin'){toast('That account cannot be changed here.');return}
+  if(kind==='toggle'){if(commit(()=>{u.active=!u.active;log(`Account ${u.active?'enabled':'disabled'}: ${u.name}`)})){uMsg(`${u.name} is now ${u.active?'active':'disabled'}.`,true);renderUsers()}}
+  else if(kind==='reset'){const pw='Fx'+rid(6)+'7';if(commit(()=>{u.salt=rid(16);u.hash=hashPw(u.salt,pw);log('Password reset for '+u.name)})){uMsg(`New temporary password for ${u.name}: ${pw}  (shown once – share it securely)`,true);renderUsers()}}
+  else if(kind==='del'){if(!confirm('Delete the account of '+u.name+'? Their reports stay, assigned tasks go back to unassigned.'))return;
+    if(commit(()=>{state.reports.forEach(r=>{if(r.assignedTo===u.email&&r.status==='Assigned'){r.status='Open';r.assignedTo=''}});state.users=state.users.filter(x=>x.id!==id);log('Account deleted: '+u.name)})){uMsg(u.name+' was deleted.',true);renderUsers()}}
+}
+
+/* ============================ DASHBOARD MINI MAP ============================ */
+function issueGroups(){
+  const g={};
+  state.reports.filter(r=>ACTIVE.includes(r.status)).forEach(r=>{const a=assetById(r.assetId);if(!a||a.work==='Completed')return;(g[a.id]=g[a.id]||{a,reps:[]}).reps.push(r)});
+  return Object.values(g).map(x=>({a:x.a,reps:x.reps,res:calc(x.a),ver:x.reps.some(r=>r.status==='Verified'||r.status==='Needs Repair')}));
+}
+function renderMiniMap(){
+  const items=issueGroups(),by={};items.forEach(x=>{const k=wardKey(x.a.ward);(by[k]=by[k]||[]).push(x)});
+  const keys=Object.keys(WARD_MAP).filter(k=>k!=='x'||by.x);
+  let polys='',marks='';
+  keys.forEach(k=>{
+    const w=WARD_MAP[k],it=(by[k]||[]).slice().sort((p,q)=>p.a.id.localeCompare(q.a.id)),b=w.b,n=it.length;
+    polys+=`<polygon points="${w.p}" fill="#eef4fa" stroke="#b6c7d9" stroke-width="1.5"/><text x="${b[0]}" y="${b[1]-14}" class="mwl" style="font-size:15px">${w.n}</text>`;
+    const c=Math.max(1,Math.ceil(Math.sqrt(n*b[2]/b[3]))),rw=Math.ceil(n/c);
+    it.forEach((x,i)=>{
+      const cx=b[0]+(i%c+.5)*b[2]/c,cy=b[1]+(Math.floor(i/c)+.5)*b[3]/rw,sl=ui.miniSel===x.a.id;
+      marks+=`<g class="mk" data-minias="${x.a.id}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})"><title>${esc(x.a.name)} – ${x.res.level}</title>${sl?'<circle r="19" fill="rgba(10,31,60,.12)" stroke="#0a1f3c" stroke-width="2"/>':''}<circle r="12" fill="${LCOL[x.res.level]}" stroke="#fff" stroke-width="2.5"/>${x.ver?'<text y="4.5" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">✓</text>':''}</g>`;
+    });
+  });
+  $('#miniMap').innerHTML=`<svg viewBox="0 0 800 ${by.x?580:510}" class="mini" role="img" aria-label="Map of reported and verified issues">${polys}${marks}</svg>`;
+  renderMiniInfo(items);
+}
+function renderMiniInfo(items){
+  items=items||issueGroups();
+  const x=items.find(i=>i.a.id===ui.miniSel);
+  if(!x){$('#miniInfo').innerHTML=`<span class="hint">${items.length} location${items.length===1?'':'s'} with active issues. Click a marker to see the asset type, location, issue and priority.</span>`;return}
+  const last=x.reps.slice().sort((p,q)=>q.date.localeCompare(p.date)||q.id.localeCompare(p.id))[0],open=x.reps.find(r=>r.status==='Open');
+  $('#miniInfo').innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">${TYPES[x.a.type].i} ${esc(x.a.name)}</b>${lBadge(x.res.level)}</div>
+   <table><tbody><tr><td>Asset type</td><td><b>${TYPES[x.a.type].l}</b></td></tr><tr><td>Location</td><td>${esc(x.a.ward)}${last.location?' · '+esc(last.location):''}</td></tr><tr><td>Issue</td><td>${esc(last.issue)} – ${esc(trunc(last.desc,90))}</td></tr><tr><td>Priority</td><td><b>${x.res.level}</b> (score ${x.res.score})</td></tr><tr><td>Status</td><td>${x.reps.map(r=>stBadge(r.status)).join(' ')}${last.assignedTo?' · '+esc(userName(last.assignedTo)):''}</td></tr></tbody></table>
+   <div class="mact" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn sm ghost" data-issue="${last.id}">View issue</button><button type="button" class="btn sm ghost" data-assess="${x.a.id}">Check importance</button></div>${open?`<div style="margin-top:8px">${assignCtl(open)}</div>`:''}`;
+}
+function renderAssignBox(){
+  const l=state.reports.filter(r=>r.status==='Open').sort((a,b)=>b.severity-a.severity||b.date.localeCompare(a.date)).slice(0,5);
+  $('#assignBox').innerHTML=l.length?l.map(r=>`<div class="arow"><div class="nm"><b>${esc(r.issue)}</b><br><small class="hint">${esc(nameOf(r.assetId))} · sev ${r.severity} · ${fmtD(r.date)}</small></div>${assignCtl(r)}</div>`).join(''):'<div class="empty">🎉 Every report has an inspector.</div>';
+}
+
+/* ============================ ANALYTICS ============================ */
+function renderAnalytics(){
+  const rk=ranked(state.weights),all=state.assets;
+  const crit=rk.filter(x=>x.r.level==='Critical'),backlog=rk.reduce((s,x)=>s+x.a.cost,0);
+  const worstWard=(()=>{const m={};rk.forEach(x=>{m[x.a.ward]=(m[x.a.ward]||0)+x.r.score});return Object.entries(m).sort((a,b)=>b[1]-a[1])[0]})();
+  const ver=all.filter(a=>a.verified).length,done=all.filter(a=>a.work==='Completed').length;
+  const top=rk[0];
+  $('#anNarr').innerHTML=`<b>${all.length}</b> assets are tracked. <b>${crit.length}</b> are rated Critical and <b>${rk.filter(x=>x.r.level==='High').length}</b> High, with an active repair backlog of <b>${inr(backlog)}</b>. ${top?`The top priority is <b>${esc(top.a.name)}</b> (score ${top.r.score}). `:''}${worstWard?`<b>${esc(worstWard[0])}</b> carries the highest combined risk. `:''}Only <b>${Math.round(ver/all.length*100)}%</b> of assets are field-verified – verifying the remaining high-scoring assets is the cheapest way to improve decision quality. ${done} repair${done===1?' has':'s have'} been completed so far.`;
+  const tcost=Object.keys(TYPES).map(t=>({t,v:rk.filter(x=>x.a.type===t).reduce((s,x)=>s+x.a.cost,0)}));const mx=Math.max(1,...tcost.map(x=>x.v));
+  $('#anCost').innerHTML=hbars(tcost.map(x=>({label:TYPES[x.t].i+' '+TYPES[x.t].l.split(' ')[0],value:x.v,max:mx,color:TYPES[x.t].c,text:inr(x.v)})));
+  const it={};state.reports.forEach(r=>it[r.issue]=(it[r.issue]||0)+1);const ie=Object.entries(it).sort((a,b)=>b[1]-a[1]).slice(0,7);
+  $('#anIssues').innerHTML=hbars(ie.map(([k,v])=>({label:k.length>11?k.slice(0,10)+'…':k,value:v,max:ie[0][1],color:'var(--teal)',text:v})));
+  const withPhoto=state.reports.filter(r=>r.photos>0).length,vr=state.reports.filter(r=>['Verified','Needs Repair','Resolved'].includes(r.status)).length;
+  $('#anEv').innerHTML=hbars([{label:'Assets verified',value:ver,max:all.length,color:'var(--teal)',text:Math.round(ver/all.length*100)+'%'},{label:'Reports with photos',value:withPhoto,max:state.reports.length,color:'var(--med)',text:Math.round(withPhoto/state.reports.length*100)+'%'},{label:'Reports verified',value:vr,max:state.reports.length,color:'var(--ok)',text:Math.round(vr/state.reports.length*100)+'%'},{label:'Avg confidence',value:Math.round(rk.reduce((s,x)=>s+x.r.conf,0)/(rk.length||1)),max:100,color:'var(--high)',text:Math.round(rk.reduce((s,x)=>s+x.r.conf,0)/(rk.length||1))+'%'}]);
+  const wards=[...new Set(all.map(a=>a.ward))].sort();
+  $('#anWard').innerHTML=wards.map(w=>{const l=all.filter(a=>a.ward===w),rr=rk.filter(x=>x.a.ward===w);const avg=Math.round(l.reduce((s,a)=>s+a.condition,0)/l.length);return `<tr><td><b>${esc(w)}</b></td><td>${l.length}</td><td><div class="bar"><i style="width:${avg}%;background:${avg<45?'var(--crit)':avg<60?'var(--high)':'var(--teal)'}"></i></div><small class="hint">${avg}/100</small></td><td>${rr.filter(x=>x.r.level==='Critical').length} / ${rr.filter(x=>x.r.level==='High').length}</td><td>${rr.reduce((s,x)=>s+x.r.reps.length,0)}</td><td>${inr(rr.reduce((s,x)=>s+x.a.cost,0))}</td><td>${l.filter(a=>a.verified).length}/${l.length}</td></tr>`}).join('');
+}
+function exportCSV(){
+  if(!guard('data.export'))return;
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const rows=[['ID','Name','Type','Ward','Condition','Age','Design life','Last inspected','People served','Criticality','Hazard','Repair cost INR','Verified','Work status','Priority score','Level','Confidence %','Target date']];
+  ranked(state.weights).forEach(x=>rows.push([x.a.id,x.a.name,x.a.type,x.a.ward,x.a.condition,x.a.age,x.a.life,x.a.lastInspected,x.a.population,x.a.criticality,x.a.hazard,x.a.cost,x.a.verified?'Yes':'No',x.a.work,x.r.score,x.r.level,x.r.conf,targetDate(x.a,x.r)]));
+  download('fixfirst-priority-report-'+daysAgo(0)+'.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv');toast('CSV exported.');
+}
+
+/* ============================ EVENTS ============================ */
+document.addEventListener('click',e=>{
+  refreshState();
+  const t=e.target;
+  /* sign-in screens */
+  if(t.closest('#lSubmit')){doLogin();return}
+  if(t.closest('#lShow')){const p=$('#lPass'),s=p.type==='password';p.type=s?'text':'password';$('#lShow').textContent=s?'Hide':'Show';return}
+  if(t.closest('#regSubmit')){doRegister();return}
+  const fill=t.closest('[data-fill]');if(fill){const m={admin:['admin@fixfirst.gov.in','Admin@123'],inspector:['inspector@fixfirst.gov.in','Field@123'],reporter:['citizen@fixfirst.gov.in','Report@123']}[fill.dataset.fill];$('#lEmail').value=m[0];$('#lPass').value=m[1];return}
+  if(t.closest('#logout')){logout();return}
+  /* buttons that submit (no native form submission is relied on) */
+  if(t.closest('#rSubmit')){submitReport();return}
+  if(t.closest('#aSave')){saveAsset({preventDefault(){},target:$('#assetForm')});return}
+  if(t.closest('#vSubmit')){submitVerify();return}
+  if(t.closest('#uCreate')){createUser();return}
+  /* photos & modals */
+  let el=t.closest('[data-photo]');if(el){openPhoto(el.dataset.photo);return}
+  el=t.closest('[data-vrm]');if(el){const i=parseInt(el.dataset.vrm),f=ui.vFiles[i];if(f){try{URL.revokeObjectURL(f.url)}catch(x){}ui.vFiles.splice(i,1);renderVThumbs()}return}
+  el=t.closest('[data-issue]');if(el){openIssue(el.dataset.issue);return}
+  el=t.closest('[data-minias]');if(el){ui.miniSel=el.dataset.minias;renderMiniMap();return}
+  if(t.classList&&t.classList.contains('modal')){t.classList.remove('open');return}
+  /* navigation */
+  el=t.closest('[data-view]');if(el&&el.closest('#nav')){go(el.dataset.view);return}
+  el=t.closest('[data-go]');if(el){go(el.dataset.go);return}
+  el=t.closest('[data-assess]');if(el){if(!can('asset.write')){toast('Not authorised.');return}ui.assessId=el.dataset.assess;$$('.modal.open').forEach(m=>m.classList.remove('open'));go('assess');return}
+  el=t.closest('[data-verify]');if(el){ui.verifyKey=normVerifyKey(el.dataset.verify);if(ui.view==='verify')renderView();else go('verify');return}
+  el=t.closest('[data-act]');
+  if(el){
+    const a=el.dataset.act,id=el.dataset.id;
+    if(el.tagName==='A')e.preventDefault();
+    if(a==='show-reg'){showPane('reg');rerr('')}
+    else if(a==='show-login'){showPane('login');lerr('')}
+    else if(a==='new-asset')openAssetModal();
+    else if(a==='edit-asset')openAssetModal(id);
+    else if(a==='del-asset'){if(!guard('asset.write'))return;const as=assetById(id);if(as&&confirm('Delete '+as.id+' – '+as.name+' and its reports?')){state.assets=state.assets.filter(x=>x.id!==id);state.reports=state.reports.filter(r=>r.assetId!==id);log('Asset '+id+' deleted');save();renderView();toast('Asset deleted.')}}
+    else if(a==='close-modal')$$('.modal.open').forEach(m=>m.classList.remove('open'));
+    else if(a==='advance')advance(id);
+    else if(a==='assign'){const sel=el.closest('.asg').querySelector('select');assignReport(id,sel.value)}
+    else if(a==='dismiss'){if(!guard('report.dismiss'))return;const r=state.reports.find(x=>x.id===id);if(r&&commit(()=>{r.status='Dismissed';log('Report '+id+' dismissed')})){renderView();toast('Report dismissed.')}}
+    else if(a==='user-toggle')userAction('toggle',id);
+    else if(a==='user-reset')userAction('reset',id);
+    else if(a==='user-del')userAction('del',id);
+    else if(a==='rerun'){renderAssess();toast('Importance re-checked at '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' using current evidence.')}
+    else if(a==='exp-csv')exportCSV();
+    else if(a==='exp-json'){if(!guard('data.export'))return;const safe={...state,photos:{},users:state.users.map(({salt,hash,...u})=>u)};download('fixfirst-data-'+daysAgo(0)+'.json',JSON.stringify(safe,null,2),'application/json');toast('JSON exported (without passwords or photos).')}
+    else if(a==='print')window.print();
+    else if(a==='reset'){e.preventDefault();if(!guard('data.reset'))return;if(confirm('Reset ALL data (reports, photos and added accounts) to the original demo dataset?')){state=seed();save();ui.verifyKey=ui.assessId=ui.miniSel=null;ui.vFormKey=null;clearVFiles();renderView();toast('Demo data restored.')}}
+    return;
+  }
+  if(!t.closest('#notif')&&!t.closest('#bell'))$('#notif').classList.remove('open');
+});
+document.addEventListener('keydown',e=>{
+  refreshState();
+  const t=e.target;
+  if(e.key==='Escape')$$('.modal.open').forEach(m=>m.classList.remove('open'));
+  if((e.key==='Enter'||e.key===' ')&&t.matches&&t.matches('[data-asset],[data-minias]')){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}));return}
+  if(e.key!=='Enter'||!t.matches||!t.matches('input:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range])'))return;
+  if(t.closest('#loginPane'))doLogin();
+  else if(t.closest('#regPane'))doRegister();
+  else if(t.closest('#reportForm'))$('#rSubmit').click();
+  else if(t.closest('#assetForm'))$('#aSave').click();
+  else if(t.closest('#verifyForm'))$('#vSubmit').click();
+  else if(t.closest('#view-users'))$('#uCreate').click();
+});
+$('#notif').addEventListener('click',e=>{const n=e.target.closest('[data-assess]');if(n&&can('asset.write')){ui.assessId=n.dataset.assess;go('assess')}});
+$('#bell').addEventListener('click',()=>$('#notif').classList.toggle('open'));
+$('#hamb').addEventListener('click',()=>{$('#side').classList.toggle('open');$('#overlay').classList.toggle('open')});
+$('#overlay').addEventListener('click',()=>{$('#side').classList.remove('open');$('#overlay').classList.remove('open')});
+$('#gSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){$('#fSearch').value=e.target.value;go('infra')}});
+['fSearch','fType','fWard','fLevel','fStatus','fSort'].forEach(id=>$('#'+id).addEventListener('input',renderInfra));
+['iSearch','iStatus','iInsp'].forEach(id=>$('#'+id).addEventListener('input',renderIssues));
+['qBudget','qType','qLevel','qFundOnly','qSeason'].forEach(id=>$('#'+id).addEventListener('input',renderQueue));
+$('#assetForm').addEventListener('submit',e=>e.preventDefault());
+$('#reportForm').addEventListener('submit',e=>e.preventDefault());
+$('#rAsset').addEventListener('change',syncIssues);
+$('#rType').addEventListener('change',()=>{$('#rAsset').value='';renderReportView()});
+$('#rReset').addEventListener('click',()=>setTimeout(()=>{$('#rThumbs').innerHTML='';const u=cur();if(u)$('#rName').value=u.name;syncIssues()},0));
+$('#rPhotos').addEventListener('change',e=>{$('#rThumbs').innerHTML='';[...e.target.files].slice(0,4).forEach(f=>{const i=document.createElement('img');i.src=URL.createObjectURL(f);i.alt=f.name;$('#rThumbs').appendChild(i)});if(e.target.files.length>4)toast('Only the first 4 photos will be saved.')});
+$('#rGpsBtn').addEventListener('click',()=>{if(!navigator.geolocation){toast('GPS is not available in this browser.');return}navigator.geolocation.getCurrentPosition(p=>{$('#rGps').value=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);toast('Location captured.')},()=>toast('Could not get location – enter it manually.'))});
+$('#aSel').addEventListener('change',e=>{ui.assessId=e.target.value;renderAssess()});
+$('#view-verify').addEventListener('change',e=>{
+  if(e.target.id==='vPhotos'){addVFiles([...e.target.files]);e.target.value=''}
+  else if(['vCondSel','vSev','vStatus'].includes(e.target.id))previewVerify();
+});
+$('#view-verify').addEventListener('submit',e=>e.preventDefault());
+function softRender(){
+  if(!sessionId)return;
+  if(!cur()){logout();toast('Your account was changed or disabled. Please sign in again.');return}
+  if(ui.view==='verify'){renderVerify(true);renderChrome()}else renderView();
+}
+window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue&&refreshState())softRender()});
+window.addEventListener('focus',()=>{if(refreshState())softRender()});
+window.addEventListener('hashchange',()=>{const u=cur();if(!u)return;const v=location.hash.replace(/^#\/?/,'');if(v&&v!==ui.view)go(v)});
+
+/* ============================ INIT ============================ */
+function init(){
+  state=load();if(STORE_OK&&!lastRaw)save();
+  $('#dateChip').textContent=NOW.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  const topts=Object.keys(TYPES).map(t=>`<option value="${t}">${TYPES[t].l}</option>`).join('');
+  $('#fType').innerHTML+=topts;$('#qType').innerHTML+=topts;$('#afType').innerHTML=topts;
+  if(cur())enterApp(true);else{sessionId=null;showLogin()}
+}
+init();
+</script>
+</body>
+</html>
